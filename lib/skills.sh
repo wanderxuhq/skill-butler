@@ -47,7 +47,9 @@ install_ecc() {
     run codex plugin add ecc@ecc
   fi
 
-  if has_agent opencode; then
+  if has_agent opencode && [ "${SKIP_ECC_OPENCODE:-0}" = "1" ]; then
+    note "ECC：已按选择跳过 OpenCode 项目级安装"
+  elif has_agent opencode; then
     local project_root=""
     if project_root="$(detect_project_root)"; then
       if [ "$DRY_RUN" = "1" ]; then

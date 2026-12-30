@@ -14,6 +14,7 @@ const LAUNCHER = path.join(HERE, "refresh-launcher.mjs");
 const FIND = path.join(HERE, "find.mjs");
 const STATUS = path.join(HERE, "status.mjs");
 const UNINSTALL = path.join(HERE, "uninstall.mjs");
+const INSTALL = path.resolve(HERE, "..", "..", "install.sh");
 
 let checks = 0;
 function check(value, message) {
@@ -334,6 +335,31 @@ function testStatusAndUninstall() {
   }
 }
 
+function testInteractiveWizard() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sb-selftest-wizard-"));
+  try {
+    const home = path.join(root, "home");
+    const project = path.join(root, "project");
+    fs.mkdirSync(project, { recursive: true });
+    write(path.join(project, "package.json"), '{"name":"demo"}\n');
+    // agents=opencode；组件选自定义 skill-butler；不装钩子；确认执行（dry-run 不修改任何内容）
+    const r = spawnSync("bash", [INSTALL, "-i", "--dry-run"], {
+      cwd: project,
+      env: baseEnv(home),
+      input: "opencode\n4\nskill-butler\nn\n\n",
+      encoding: "utf8",
+    });
+    check(r.status === 0, `interactive wizard failed: ${r.stderr || r.stdout}`);
+    check(r.stdout.includes("交互式安装向导"), "wizard banner missing");
+    check(r.stdout.includes("组件：skill-butler"), "wizard component summary wrong");
+    check(r.stdout.includes("ECC OpenCode 项目：不适用"), "wizard should skip ECC question when ECC not selected");
+    check(r.stdout.includes("成功 1 个 / 失败 0 个 / 共 1 个"), "wizard did not apply selected component");
+    check(!fs.existsSync(path.join(home, ".agents", "skills", "skill-butler")), "dry-run wizard must not write files");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 function testLauncher() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sb-selftest-launcher-"));
   try {
@@ -393,6 +419,7 @@ try {
   testHooks();
   testFind();
   testStatusAndUninstall();
+  testInteractiveWizard();
   testLauncher();
   console.log(`selftest ok: ${checks} checks`);
 } catch (err) {

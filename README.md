@@ -11,6 +11,7 @@
 - [特性](#特性)
 - [环境要求](#环境要求)
 - [快速开始](#快速开始)
+- [交互式安装](#交互式安装)
 - [命令行参数](#命令行参数)
 - [目录结构](#目录结构)
 - [包含的 11 个项目](#包含的-11-个项目)
@@ -37,6 +38,7 @@
 - **按需安装**：`agent-install.sh` 让 Agent 在对话里直接安装/更新任意懒人包项目（`ecc`、`graphify`、`archify`……），支持别名与分组。
 - **OpenCode 版 ECC 项目级安装**：在项目内执行时自动识别项目并把 ECC 的 OpenCode 适配装到 `<项目>/.opencode/`，也支持 `--project <目录>` 指定。
 - **可配置、可诊断、可卸载**：自定义路由规则文件、常见流程参考、本地候选检索、`--status` 状态检查、`--uninstall [--purge]` 精确清理。
+- **交互式安装向导**：在终端直接运行 `./install.sh` 会依次询问安装到哪些 Agent、装哪些组件、是否装启动钩子、ECC 项目目录，确认后执行；脚本/Agent 环境仍保持非交互。
 
 ## 环境要求
 
@@ -57,12 +59,12 @@ cd skill-butler
 ./install.sh
 ```
 
-默认行为：安装 11 个项目 + 内置元技能 `skill-butler`（共 12 个步骤），并把 skill-butler 装到检测到的 Agent。已安装的项目会走官方更新/覆盖逻辑，可重复运行。
-
-先看计划、不实际修改：
+在交互式终端里直接运行 `./install.sh` 会进入**交互式安装向导**（见下一节）。带参数（`--only`、`--dry-run`、`--status` 等）或在非交互环境（管道、CI、Agent 调用）下，脚本不会提问：没有参数时直接安装 11 个项目 + 内置 `skill-butler`（共 12 个步骤），已安装的项目走官方更新/覆盖逻辑，可重复运行。
 
 ```bash
-./install.sh --dry-run
+./install.sh -y        # 终端里也想跳过向导，直接默认安装全部
+./install.sh -i        # 强制进入交互向导（支持从管道输入答案）
+./install.sh --dry-run # 只看计划，不实际修改
 ./install.sh --list
 ```
 
@@ -75,6 +77,34 @@ cd skill-butler
 
 每次运行的日志保存在 `logs/run-<时间>/`，`logs/latest` 指向最近一次；每个组件一份 `<id>.log`，汇总在 `results.tsv`。
 
+## 交互式安装
+
+在终端运行 `./install.sh`（或 `./install.sh -i`）进入向导。每一步直接回车接受默认值，Ctrl-C 可随时取消：
+
+1. **安装到哪些 Agent？**  
+   默认使用检测到的 Agent（如 `claude-code,codex,opencode`）；也可以输入逗号分隔的列表：`claude-code,codex,opencode,gemini,cursor,github-copilot`。
+2. **安装哪些组件？**  
+   - `1` 全部（11 个项目 + skill-butler）[默认]
+   - `2` 只装技能/插件（6 个技能/插件项目 + skill-butler）
+   - `3` 只装软件/CLI（5 个工具/CLI 项目）
+   - `4` 自定义：输入 id / `#排名` / 分组，如 `ecc,graphify,skill-butler`
+3. **skill-butler 启动刷新钩子？**  
+   默认安装（Claude/Codex/OpenCode/Pi/DSH；Codex 之后需在 `/hooks` 信任一次）。输入 `n` 则不装（等价 `--no-hooks`）。
+4. **OpenCode 版 ECC 项目目录？**  
+   当选择了 ECC 且包含 OpenCode 时出现。在项目目录内会默认使用当前项目；不在项目内则输入项目目录路径；输入 `skip`（或直接回车跳过）则不安装 OpenCode 版 ECC。
+5. **汇总确认**：显示 Agent、组件、钩子、ECC 项目路径与模式，确认后执行；输入 `n` 取消。
+
+管道/自动化场景可用 `printf` 喂答案（配合 `-i`）：
+
+```bash
+# 默认 Agent + 全部组件 + 装钩子 + 当前项目 + 确认
+printf '\n\n\n\n\n' | ./install.sh -i
+# 只装 skill-butler、不装钩子
+printf 'opencode\n4\nskill-butler\nn\n\n' | ./install.sh -i
+```
+
+`-y/--yes` 会跳过向导（等价于非交互模式）。
+
 ## 命令行参数
 
 ```text
@@ -85,7 +115,9 @@ cd skill-butler
 
 | 参数 | 说明 |
 |---|---|
-| （无参数） | 安装 11 个项目 + 内置 `skill-butler` |
+| （无参数） | 交互式终端里进入交互向导；非交互环境直接安装 11 个项目 + 内置 `skill-butler` |
+| `-i`, `--interactive` | 强制进入交互式安装向导（支持从管道输入答案；需要输入时按提示逐项回答） |
+| `-y`, `--yes` | 跳过交互向导，直接按参数/默认全部安装（适合脚本与 Agent） |
 | `--only <列表>` | 只安装指定项目；支持 id、`#排名`、排名、`skill`/`tool`、`skills`/`tools`；`--only skills` 会同时带上 `skill-butler`；内置元技能可用 `skill-butler`（别名 `meta`、`router`）单独指定 |
 | `--skip <列表>` | 跳过指定项目；`--skip skill-butler` 不装元技能；`--skip all` 全部跳过 |
 | `--agents <列表>` | 限定要安装到的 Agent：`claude-code`、`codex`、`opencode`、`gemini`、`cursor`、`github-copilot`（别名 `claude`、`copilot`）。显式指定时，skill-butler 启动钩子只装选中的 Claude/Codex/OpenCode，不再预置 Pi/DSH |
@@ -93,7 +125,6 @@ cd skill-butler
 | `--no-hooks` | 安装 `skill-butler` 但不写启动刷新钩子（并移除已有的 skill-butler 钩子），只靠安装时/手动刷新 |
 | `--dry-run` | 只打印将执行的命令，不做任何修改 |
 | `-v`, `--verbose` | 实时显示安装输出（默认只写日志） |
-| `-y`, `--yes` | 兼容用参数（脚本默认不需要确认） |
 
 ### 检查、卸载与帮助
 
@@ -108,6 +139,8 @@ cd skill-butler
 ### 常用示例
 
 ```bash
+./install.sh -i                            # 交互式向导
+./install.sh -y                            # 不询问，直接装全部
 ./install.sh --only matt-skills,ponytail,graphify
 ./install.sh --only skills                 # 6 个技能/插件类 + 内置 skill-butler
 ./install.sh --only tools                  # 5 个软件/CLI 类
@@ -133,6 +166,7 @@ skill-butler/
 │   └── install-ecc-opencode.sh      # 项目级安装 ECC 的 OpenCode 适配
 ├── lib/
 │   ├── common.sh                    # Agent 探测、环境检查、uv 安装、项目根识别、skills CLI 封装
+│   ├── interactive.sh               # 交互式安装向导（Agent/组件/钩子/ECC 项目选择）
 │   ├── skills.sh                    # 6 个技能/插件类项目的安装逻辑
 │   ├── tools.sh                     # 5 个软件/CLI 类项目的安装逻辑
 │   └── router.sh                    # skill-butler 的安装/刷新逻辑
@@ -400,10 +434,10 @@ bash -n install.sh lib/*.sh scripts/install-ecc-opencode.sh router/scripts/agent
 
 # 离线自测：全部在临时目录里跑，不联网、不碰真实 HOME
 node router/scripts/selftest.mjs
-# => selftest ok: 76 checks
+# => selftest ok: 82 checks
 ```
 
-自测覆盖：frontmatter 解析、去重、禁用插件过滤、非懒人包排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge。
+自测覆盖：frontmatter 解析、去重、禁用插件过滤、非懒人包排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge、交互式向导（管道输入 + dry-run 不写文件）。
 
 ## 已知边界
 

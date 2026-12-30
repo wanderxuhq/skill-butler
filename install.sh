@@ -11,10 +11,13 @@ VERBOSE=0
 ACTION="install"
 PURGE=0
 NO_HOOKS=0
+INTERACTIVE=0
 ONLY=""
 SKIP=""
 AGENTS_OVERRIDE=""
 PROJECT_DIR=""
+SKIP_ECC_OPENCODE=0
+ARG_COUNT=$#
 
 # shellcheck source=lib/common.sh
 . "$PACK_DIR/lib/common.sh"
@@ -26,9 +29,14 @@ Agent 懒人包 · 一键安装脚本
 用法：
   ./install.sh [选项]
 
-默认行为（不加参数）：把 11 个项目 + 内置元技能 skill-butler（技能管家）全部装好（幂等，可重复运行来更新）。
+默认行为：
+  * 在交互式终端里直接运行 ./install.sh：进入交互式安装向导；
+  * 带参数（如 --only / --dry-run / --status）或非交互环境（管道、CI、Agent 调用）：
+    按参数执行；没有参数时安装全部 11 项 + skill-butler（幂等，可重复运行来更新）。
 
 选项：
+  -i, --interactive      强制进入交互式安装向导（也支持从管道输入答案）
+  -y, --yes              跳过交互向导，直接按参数/默认全部安装（适合脚本与 Agent）
   --dry-run              只显示将执行的命令，不做任何修改
   --list                 列出全部项目及对应 id，退出
   --status, --doctor     只读检查：组件、skill-butler 运行时、启动钩子、catalog、最近日志
@@ -44,11 +52,12 @@ Agent 懒人包 · 一键安装脚本
   -v, --verbose          实时显示安装输出（默认只写日志）
   --agents <列表>        手动指定要安装到的 Agent：
                          claude-code, codex, opencode, gemini, cursor, github-copilot
-  -y, --yes              兼容用参数（本脚本默认不需要确认）
   -h, --help             显示本帮助
 
 示例：
-  ./install.sh
+  ./install.sh                              # 终端里 → 交互式向导
+  ./install.sh -i                           # 强制交互式向导
+  ./install.sh -y                           # 不询问，直接装全部
   ./install.sh --dry-run
   ./install.sh --only matt-skills,ponytail,graphify
   ./install.sh --only skills
@@ -139,7 +148,12 @@ while [ $# -gt 0 ]; do
       VERBOSE=1
       shift
       ;;
+    -i|--interactive)
+      INTERACTIVE=1
+      shift
+      ;;
     -y|--yes)
+      INTERACTIVE=0
       shift
       ;;
     -h|--help)
@@ -248,12 +262,20 @@ validate_tokens() { # validate_tokens <label> <comma-list>
   done
 }
 
-validate_tokens "--only" "$ONLY"
-validate_tokens "--skip" "$SKIP"
-
 # 让 lib/common.sh 等看到参数
 export AGENTS_OVERRIDE
 
+detect_agents
+
+# 交互式向导：终端里无参数运行，或显式 -i/--interactive
+if [ "$INTERACTIVE" = "1" ] || { [ "$ARG_COUNT" = "0" ] && [ -t 0 ] && [ -t 1 ]; }; then
+  # shellcheck source=lib/interactive.sh
+  . "$PACK_DIR/lib/interactive.sh"
+  run_interactive_wizard
+fi
+
+validate_tokens "--only" "$ONLY"
+validate_tokens "--skip" "$SKIP"
 detect_agents
 
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
