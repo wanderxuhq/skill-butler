@@ -1,0 +1,12 @@
+id	rank	kind	category	name	repo	install_fn
+matt-skills	3	skill	技能包与方法论	Matt 的 skills	mattpocock/skills	install_matt_skills
+ecc	5	skill	技能包与方法论	ECC（Everything Claude Code）	affaan-m/ECC	install_ecc
+karpathy-skills	8	skill	技能包与方法论	Karpathy Skills	multica-ai/andrej-karpathy-skills	install_karpathy_skills
+ponytail	9	skill	技能包与方法论	Ponytail	DietrichGebert/ponytail	install_ponytail
+spec-kit	44	tool	技能包与方法论	Spec Kit	github/spec-kit	install_spec_kit
+graphify	16	tool	上下文工程	Graphify	Graphify-Labs/graphify	install_graphify
+caveman	25	tool	上下文工程	Caveman	JuliusBrussee/caveman	install_caveman
+archify	34	skill	上下文工程	Archify	tt-a1i/archify	install_archify
+understand-anything	45	skill	上下文工程	Understand-Anything	KnowifyLab/Understand-Anything	install_understand_anything
+rtk	49	tool	上下文工程	RTK	rtk-ai/rtk	install_rtk
+agent-reach	31	tool	数据与内容	Agent-Reach	Panniantong/Agent-Reach	install_agent_reach
