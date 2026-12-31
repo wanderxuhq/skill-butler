@@ -1,7 +1,7 @@
 ---
 name: implement
 description: "Implement a task, a ticket, or a whole spec in code with test-first verification. Modes: task (default), spec (task graph and tickets), test-first (red-green TDD loop; alias tdd)."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [implement, implementation, build feature, code this, 实现, 写代码, 开发功能, 改代码, 编码, tdd, test first, red-green-refactor, 测试驱动, 先写测试, 单元测试, 集成测试]

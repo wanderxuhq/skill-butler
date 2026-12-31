@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Review code, a change, a whole repo, or architecture. Modes: change (Standards + Spec two-axis review), senior (quality review), repo (whole-repo audit), architecture (deep-module deepening opportunities). Finds concrete issues; does not edit unless asked."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [review, code review, audit, 审查, 评审, 检查代码, 代码审查, 审计, 架构改进]

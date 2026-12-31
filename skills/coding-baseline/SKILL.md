@@ -1,7 +1,7 @@
 ---
 name: coding-baseline
 description: "Behavioral baseline for coding tasks: think before coding, smallest change that fully works, surgical edits, verifiable goals, and concise replies. Stack it on top of coding, editing, refactoring, or review work."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [baseline, coding baseline, ponytail, karpathy, yagni, simplest solution, 写代码准则, 懒人, 最小改动, 过度设计]

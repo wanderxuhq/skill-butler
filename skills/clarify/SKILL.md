@@ -1,7 +1,7 @@
 ---
 name: clarify
 description: "Clarify a plan, design, requirement, or workflow by interviewing the user before any coding. Modes: interview (default, design-tree frontier rounds), docs (also updates glossary/ADRs), workflow (spec a recurring workflow)."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [clarify, requirement, requirements, grill, interview, 澄清, 需求, 提问, 追问, 问清楚]

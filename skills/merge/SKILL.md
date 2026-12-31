@@ -1,7 +1,7 @@
 ---
 name: merge
 description: "Maintain this skill suite when adopting an external or newly found skill without duplicating it. Use when the user wants to merge, absorb, or import an external skill: inspect it, classify it by deliverable against the suite with the user via clarify, and only after confirmation update skills/shared/tests and run the checks."
-version: 3.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [merge skill, skill merge, adopt skill, import skill, external skill, external skills, merge a skill, merge external skill, 合并 skill, 合并外部 skill, 外部 skill, 外部skill, 合并进来, 吸收 skill, 导入 skill, 整合 skill, 引入 skill]

@@ -1,7 +1,7 @@
 ---
 name: plan
 description: "Turn a discussion, requirement, or large goal into a spec, tracer-bullet tickets, a decision map (wayfinder), or a triage outcome/agent brief. Modes: spec, tickets, wayfinder, triage."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [plan, spec, ticket, tickets, wayfinder, triage, 规格, 计划, 拆解, 拆任务, 排期, 分诊]

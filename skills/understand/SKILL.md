@@ -1,7 +1,7 @@
 ---
 name: understand
 description: "Understand, explain, diff, or map the domain of a codebase with source evidence. Modes: graph (build/update knowledge graph), ask, explain, diff, domain, onboard. Prompt-only: no scripts, APIs, or cloud calls."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [understand, explain, codebase, knowledge graph, onboard, onboarding, diff, impact, 理解代码, 代码库, 解释, 解释代码, 架构, 知识图谱, 影响分析]

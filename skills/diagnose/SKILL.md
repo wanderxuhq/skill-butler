@@ -1,7 +1,7 @@
 ---
 name: diagnose
 description: "Diagnose a hard bug, crash, failing test, or performance regression with an evidence-first loop: build a tight feedback loop, reproduce and minimize, rank falsifiable hypotheses, instrument, fix with a regression test, clean up."
-version: 2.0.0
+version: 1.0.0
 status: stable
 invocation: model
 triggers: [diagnose, debug, bug, crash, failing, error, 调试, 报错, 崩溃, 故障, 排查, 修 bug, 修复缺陷]
