@@ -21,11 +21,12 @@ Priority, highest first:
 
 1. **Explicit user request**: the user names a skill or command → use it directly. Old names merged into a new skill are listed as `aliases` in the catalog; treat a named alias as that skill.
 2. **Project conventions**: `AGENTS.md` / `CLAUDE.md` rules.
-3. **Task-specific skill > generic workflow skill**: pick the skill that directly produces the deliverable. Keep **one primary skill**; if two compete, say in one line why the other was not picked.
-4. **Baseline**: for coding, editing, refactoring, or review tasks, stack `coding-baseline` on top of the primary skill as a baseline; it never takes the primary slot.
-5. **Composition**: append at most **two ordered follow-ups** when the task clearly has later stages. Common chains are in `references/flows.md`; use only skills present in the catalog.
-6. **Clear vs ambiguous**: a clear task goes straight to the chosen skill. If 2–3 close candidates cannot be separated by the task or project conventions, show the candidates with reasons and ask one clarifying question; do not start a skill yet.
-7. **No match**: say no bundled skill matched and continue normally.
+3. **Custom rules**: if `$HOME/.config/skill-butler/rules.md` (or `$XDG_CONFIG_HOME/skill-butler/rules.md`) exists, read it; ignore blank lines and comments. Long-term preferences there override the default choices below, but still rank below the user's explicit request and project conventions.
+4. **Task-specific skill > generic workflow skill**: pick the skill that directly produces the deliverable. Keep **one primary skill**; if two compete, say in one line why the other was not picked.
+5. **Baseline**: for coding, editing, refactoring, or review tasks, stack `coding-baseline` on top of the primary skill as a baseline; it never takes the primary slot.
+6. **Composition**: append at most **two ordered follow-ups** when the task clearly has later stages. Common chains are in `references/flows.md`; use only skills present in the catalog.
+7. **Clear vs ambiguous**: a clear task goes straight to the chosen skill. If 2–3 close candidates cannot be separated by the task or project conventions, show the candidates with reasons and ask one clarifying question; do not start a skill yet.
+8. **No match**: say no bundled skill matched and continue normally.
 
 ## Step 3: Execute
 

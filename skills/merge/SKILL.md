@@ -11,7 +11,7 @@ triggers: [merge skill, skill merge, adopt skill, import skill, external skill, 
 
 Goal: keep the suite small and non-overlapping. Do not add a new skill next to the existing set until you have shown it cannot merge into one of them.
 
-Run this from the `skill-butler` repository root (the directory containing `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, ask for or locate that directory first. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+Run this from the `skill-butler` repository root (the directory containing `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, locate that directory first (if the installed `merge` skill is a symlink into `dist/`, `readlink -f <skill path>` leads back to the repo), or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
 ## 1. Read the upstream source
 
