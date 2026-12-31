@@ -8,7 +8,7 @@ import { PACK_ROOT, SHARED_DIR, validateSkills } from "./validate-skills.mjs";
 const DIST_DIR = path.join(PACK_ROOT, "dist");
 const DIST_SKILLS = path.join(DIST_DIR, "skills");
 const SHARED_REF_RE = /references\/shared\/[A-Za-z0-9._-]+/g;
-const CATALOG_ORDER = ["coding-baseline", "clarify", "plan", "implement", "tdd", "diagnose", "review", "understand"];
+const CATALOG_ORDER = ["coding-baseline", "clarify", "plan", "implement", "tdd", "diagnose", "review", "understand", "merge"];
 
 function renderCatalog(skills) {
   const routable = skills

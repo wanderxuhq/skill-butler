@@ -21,7 +21,7 @@ test("build produces self-contained skills and a complete catalog", () => {
   assert.equal(res.status, 0, res.stderr);
 
   const skillDirs = fs.readdirSync(DIST, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-  assert.equal(skillDirs.length, 9);
+  assert.equal(skillDirs.length, 10);
   for (const name of skillDirs) {
     const dir = path.join(DIST, name);
     const body = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
