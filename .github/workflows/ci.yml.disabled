@@ -1,3 +1,5 @@
+# Disabled: needs a Rust toolchain on the runner because install.sh falls back
+# to `cargo build` for the non-host committed bin/skb. Rename to ci.yml to re-enable.
 name: ci
 
 on:
