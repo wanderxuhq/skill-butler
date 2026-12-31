@@ -7,7 +7,7 @@ import path from "node:path";
 const HOME = os.homedir();
 const RUNTIME_DIR = process.env.SKILL_BUTLER_HOME
   ? path.resolve(process.env.SKILL_BUTLER_HOME)
-  : path.join(HOME, ".local/share/agent-lazy-pack");
+  : path.join(HOME, ".local/share/skill-butler");
 
 const HINTS = [
   { test: /架构|流程图|时序图|画图|图表|可视化|diagram|architect|flow|sequence|erd/i, add: ["archify", "architect", "diagram", "workflow", "sequence", "erd", "visualize", "draw", "canvas"] },
@@ -130,7 +130,7 @@ function main() {
   }
   const found = findCatalog(args.agent);
   if (!found) {
-    console.error("Catalog not found. Run ./install.sh --only skill-butler first, or check $HOME/.local/share/agent-lazy-pack/config.json");
+    console.error("Catalog not found. Run ./install.sh --only skill-butler first, or check $HOME/.local/share/skill-butler/config.json");
     process.exit(1);
   }
   const entries = parseCatalog(fs.readFileSync(found.file, "utf8"));

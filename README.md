@@ -1,6 +1,6 @@
-# Agent 懒人包 · skill-butler
+# skill-butler
 
-把 2026 年 GitHub 热门开源盘点中选出的 **11 个 Agent 相关项目**整理成一套可重复执行的一键安装脚本，并附带一个内置元技能 **`skill-butler`（技能管家）**：自动扫描已安装的懒人包技能、生成各 Agent 的索引，在任务开始时帮你选对 skill；也可以在 Agent 里按需安装/更新任意懒人包组件（包括在项目内安装 OpenCode 版 ECC）。
+把 2026 年 GitHub 热门开源盘点中选出的 **11 个 Agent 相关项目**整理成一套可重复执行的一键安装脚本，并附带一个内置元技能 **`skill-butler`（技能管家）**：自动扫描已安装的内置技能、生成各 Agent 的索引，在任务开始时帮你选对 skill；也可以在 Agent 里按需安装/更新任意skill-butler 组件（包括在项目内安装 OpenCode 版 ECC）。
 
 - 仓库：`git@github.com:wanderxuhq/skill-butler.git`
 - 内容来源：B 站视频《盘点 2026 年 GitHub 50 大开源项目》所选出的 11 项（#3、#5、#8、#9、#44、#16、#25、#34、#45、#49、#31）
@@ -33,9 +33,9 @@
 ## 特性
 
 - **一键安装 11 个精选项目**：自动识别已安装的 Agent（Claude Code / Codex / OpenCode，兼顾 Gemini CLI / Cursor / GitHub Copilot），按各项目官方方式安装。
-- **内置 `skill-butler` 元技能**：解决“装了太多 skill，不知道该用哪个”。按当前 Agent 读取已安装懒人包技能索引，自动选择 1 个主 skill + 最多 2 个有序后续；明确任务直接执行，有歧义才列候选追问。
-- **索引启动时异步刷新**：Claude Code / Codex / OpenCode / Pi / DSH 启动时后台刷新，旧索引兜底、不阻塞；每个 Agent 独立 catalog，只列当前真正可见的已安装懒人包技能。
-- **按需安装**：`agent-install.sh` 让 Agent 在对话里直接安装/更新任意懒人包项目（`ecc`、`graphify`、`archify`……），支持别名与分组。
+- **内置 `skill-butler` 元技能**：解决“装了太多 skill，不知道该用哪个”。按当前 Agent 读取已安装内置技能索引，自动选择 1 个主 skill + 最多 2 个有序后续；明确任务直接执行，有歧义才列候选追问。
+- **索引启动时异步刷新**：Claude Code / Codex / OpenCode / Pi / DSH 启动时后台刷新，旧索引兜底、不阻塞；每个 Agent 独立 catalog，只列当前真正可见的已安装内置技能。
+- **按需安装**：`agent-install.sh` 让 Agent 在对话里直接安装/更新任意内置项目（`ecc`、`graphify`、`archify`……），支持别名与分组。
 - **OpenCode 版 ECC 项目级安装**：在项目内执行时自动识别项目并把 ECC 的 OpenCode 适配装到 `<项目>/.opencode/`，也支持 `--project <目录>` 指定。
 - **可配置、可诊断、可卸载**：自定义路由规则文件、常见流程参考、本地候选检索、`--status` 状态检查、`--uninstall [--purge]` 精确清理。
 - **交互式安装向导**：在终端直接运行 `./install.sh` 会依次询问安装到哪些 Agent、装哪些组件、是否装启动钩子、ECC 项目目录，确认后执行；脚本/Agent 环境仍保持非交互。
@@ -75,7 +75,12 @@ cd skill-butler
 /path/to/skill-butler/install.sh --only ecc,skill-butler
 ```
 
-每次运行的日志保存在 `logs/run-<时间>/`，`logs/latest` 指向最近一次；每个组件一份 `<id>.log`，汇总在 `results.tsv`。
+运行产物不会写入仓库目录：
+
+- 安装日志：`${XDG_STATE_HOME:-~/.local/state}/skill-butler/logs/run-<时间>/`（`latest` 指向最近一次；每个组件一份 `<id>.log`，汇总在 `results.tsv`）
+- 安装缓存：`${XDG_STATE_HOME:-~/.local/state}/skill-butler/cache/`（官方安装脚本、uv 安装脚本等临时文件）
+- skill-butler runtime：`~/.local/share/skill-butler/`（刷新/检索/安装脚本与配置）
+- ECC 源码缓存：`~/.cache/skill-butler/ecc`（仅 OpenCode 版 ECC 首次安装时生成）
 
 ## 交互式安装
 
@@ -177,7 +182,7 @@ skill-butler/
 │   ├── scripts/
 │   │   ├── refresh-common.mjs       # launcher/worker 共用工具（readJson / 日志）
 │   │   ├── refresh-launcher.mjs     # 启动启动器：去抖 + mkdir 锁 + detached 拉起 worker
-│   │   ├── refresh-worker.mjs       # 扫描已安装懒人包技能，生成各 Agent catalog
+│   │   ├── refresh-worker.mjs       # 扫描已安装内置技能，生成各 Agent catalog
 │   │   ├── install-hooks.mjs        # 写入/合并/移除 Claude/Codex/OpenCode/Pi/DSH 启动钩子
 │   │   ├── find.mjs                 # 本地候选检索
 │   │   ├── status.mjs               # 状态检查
@@ -187,9 +192,10 @@ skill-butler/
 │   └── hooks/                       # OpenCode / Pi / DSH 钩子模板
 ├── templates/
 │   └── karpathy-CLAUDE.md           # Karpathy Skills 的单文件 CLAUDE.md 模板
-├── .cache/                          # 运行中缓存的官方安装脚本（自动生成，已忽略）
-└── logs/                            # 每次运行的日志与结果（自动生成，已忽略）
+└── .gitignore                       # 忽略本地产物（logs/、.cache/、.opencode/ 等）
 ```
+
+> 安装日志/缓存现在写入 `~/.local/state/skill-butler/`，不再往仓库目录里的 `logs/`、`.cache/` 写文件。
 
 ## 包含的 11 个项目
 
@@ -228,7 +234,7 @@ skill-butler/
 
 ## 内置元技能 skill-butler
 
-`skill-butler` 是懒人包内置的元技能（不计入 11 项），解决“skill 太多，不知道该用哪个”。它只路由**懒人包内、当前 Agent 可见且已安装**的技能；Superpowers、`novel-control-station`、`svg-logo-designer`、`skill-creator` 等非懒人包技能不会进入索引。
+`skill-butler` 是skill-butler 内置的元技能（不计入 11 项），解决“skill 太多，不知道该用哪个”。它只路由**内置项目中、当前 Agent 可见且已安装**的技能；Superpowers、`novel-control-station`、`svg-logo-designer`、`skill-creator` 等非内置技能不会进入索引。
 
 `SKILL.md` 及各参考文件用英文编写，但包含明确的 **Response language** 规则：**Agent 始终用用户使用的语言回复**（用户说中文就回中文，说英文就回英文）；候选列表、澄清问题、进度说明和最终回答都遵循用户语言，skill 名、命令、路径保持原样。
 
@@ -243,14 +249,14 @@ skill-butler/
 5. **行为准则基线**：`ponytail` / `karpathy-guidelines` 对编码/修改/重构任务作为基线叠加，不占主 skill 名额。
 6. **组合**：默认 1 个主 skill；任务明显分阶段时最多附加 2 个有序后续（参考 `references/flows.md`）。
 7. **明确 vs 歧义**：明确任务直接执行；2–3 个相近候选无法区分时列候选和理由，只问一个澄清问题。
-8. **不匹配**：说明没有匹配的懒人包技能，按普通对话继续。
+8. **不匹配**：说明没有匹配的内置技能，按普通对话继续。
 
 ### 索引与 catalog
 
-- **作用域**：只列懒人包 11 个项目带来的、**已安装且当前 Agent 可见**的技能；未安装项不进索引。
+- **作用域**：只列内置的 11 个项目带来的、**已安装且当前 Agent 可见**的技能；未安装项不进索引。
 - **按 Agent 分开**：`catalog.claude-code.md`、`catalog.codex.md`、`catalog.opencode.md`、`catalog.pi.md`、`catalog.dsh.md`、`catalog.gemini.md`、`catalog.cursor.md`、`catalog.github-copilot.md`，以及无法识别 Agent 时的去重兜底 `catalog.md`。
 - **每次重读**：`SKILL.md` 要求每次路由都重新读取当前 Agent 的 catalog，不复用上下文里的旧列表；简介超过 320 字会截断。
-- **来源识别**：`refresh-worker.mjs` 使用 `~/.agents/.skill-lock.json` 的 source、插件缓存（Claude/Codex marketplace 插件、OpenCode Ponytail 插件）和懒人包独有技能名前缀；Matt / ECC 只认锁文件来源或明确插件路径，避免第三方同名 skill（如 `research`、`tdd`）混入。
+- **来源识别**：`refresh-worker.mjs` 使用 `~/.agents/.skill-lock.json` 的 source、插件缓存（Claude/Codex marketplace 插件、OpenCode Ponytail 插件）和内置项目独有技能名前缀；Matt / ECC 只认锁文件来源或明确插件路径，避免第三方同名 skill（如 `research`、`tdd`）混入。
 - **禁用插件过滤**：Claude `settings.json` / `settings.local.json` 的 `enabledPlugins` 为 `false` 的插件、Codex `config.toml` 中 `[plugins."id"] enabled = false` 的插件不会进入 catalog。
 - **去重**：同一 Agent 内同名 skill 只保留一个，优先级为插件 > Agent 专属目录 > 共享 `~/.agents/skills`。
 
@@ -267,20 +273,20 @@ skill-butler/
 | DSH | `$DSH_HOME/cordis.patch.yml`（默认 `~/.dsh/cordis.patch.yml`）追加插件条目，`apply` / `agent/created` 时刷新；不触碰 `~/.dsh1` |
 | Gemini / Cursor / Copilot | 不接启动钩子，只在安装/更新时同步刷新 |
 
-- Claude/Codex 钩子调用固定 wrapper `~/.local/share/agent-lazy-pack/refresh-hook.sh`，里面写死安装时的 node 绝对路径（不依赖非交互 shell 的 PATH）；node 升级后重跑 `./install.sh --only skill-butler` 更新 wrapper 即可，Codex 信任不会因 node 路径变化失效。
+- Claude/Codex 钩子调用固定 wrapper `~/.local/share/skill-butler/refresh-hook.sh`，里面写死安装时的 node 绝对路径（不依赖非交互 shell 的 PATH）；node 升级后重跑 `./install.sh --only skill-butler` 更新 wrapper 即可，Codex 信任不会因 node 路径变化失效。
 - 默认给五家装钩子；`--no-hooks` 跳过并移除 skill-butler 钩子；显式 `--agents claude-code,opencode` 只给选中的 Claude/Codex/OpenCode 装钩子并移除其余。
-- 启动器有 2 分钟去抖和 `mkdir` 锁，同一时间只跑一个 worker；worker 用临时文件 + rename 原子替换，失败保留旧索引并写 `~/.local/share/agent-lazy-pack/logs/refresh.log`。
+- 启动器有 2 分钟去抖和 `mkdir` 锁，同一时间只跑一个 worker；worker 用临时文件 + rename 原子替换，失败保留旧索引并写 `~/.local/share/skill-butler/logs/refresh.log`。
 
 手动后台刷新（不等待）：
 
 ```bash
-node "$HOME/.local/share/agent-lazy-pack/refresh-launcher.mjs" manual >/dev/null 2>&1 &
+node "$HOME/.local/share/skill-butler/refresh-launcher.mjs" manual >/dev/null 2>&1 &
 ```
 
 同步刷新：
 
 ```bash
-node "$HOME/.local/share/agent-lazy-pack/refresh-worker.mjs"
+node "$HOME/.local/share/skill-butler/refresh-worker.mjs"
 ```
 
 ### 自定义规则、常见流程与候选检索
@@ -301,8 +307,8 @@ node "$HOME/.local/share/agent-lazy-pack/refresh-worker.mjs"
 **候选检索**：catalog 很大（>120 个技能）或任务关键词明确时，可先跑 `find.mjs` 取 Top N 候选，节省 token：
 
 ```bash
-node "$HOME/.local/share/agent-lazy-pack/find.mjs" --agent opencode "帮我画系统架构图"
-node "$HOME/.local/share/agent-lazy-pack/find.mjs" --agent claude-code --limit 8 "review this PR"
+node "$HOME/.local/share/skill-butler/find.mjs" --agent opencode "帮我画系统架构图"
+node "$HOME/.local/share/skill-butler/find.mjs" --agent claude-code --limit 8 "review this PR"
 ```
 
 支持英文关键词、中文二元切分和常见任务的中英提示词扩展；默认返回 5 条，只读本地文件，不调用模型。
@@ -312,16 +318,16 @@ node "$HOME/.local/share/agent-lazy-pack/find.mjs" --agent claude-code --limit 8
 安装 skill-butler 后，runtime 中有 `agent-install.sh`。在 Agent 里说“安装 ECC / 装一下 Graphify / 更新 Agent-Reach”时，Agent 会直接运行：
 
 ```bash
-bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" ecc
-bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" graphify archify
-bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" ecc --project /path/to/project
+bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc
+bash "$HOME/.local/share/skill-butler/agent-install.sh" graphify archify
+bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/project
 ```
 
-- 支持所有懒人包 id 与组：`skills`、`tools`、`all`。
+- 支持所有组件 id 与组：`skills`、`tools`、`all`。
 - 常用别名：`understand` → `understand-anything`，`karpathy` → `karpathy-skills`，`matt` → `matt-skills`，`spec` → `spec-kit`，`reach` → `agent-reach`，`meta` → `skill-butler`。
 - 透传选项：`--project <目录>`、`--dry-run`、`--agents`、`--no-hooks`、`-v/--verbose`。
 - 本质是 → `install.sh --only <ids> [options]`；安装完成后会自动刷新 skill-butler 索引。
-- 脚本通过 runtime `config.json` 里的 `packDir` 定位懒人包；也支持 `AGENT_LAZY_PACK_DIR` 环境变量覆盖。
+- 脚本通过 runtime `config.json` 里的 `packDir` 定位 skill-butler 仓库；也支持 `SKILL_BUTLER_PACK_DIR` 环境变量覆盖。
 
 ### 项目级 ECC（OpenCode）
 
@@ -336,11 +342,11 @@ cd /path/to/project
 /path/to/skill-butler/install.sh --only ecc --project /path/to/project
 
 # 方式 3：让 Agent 安装
-bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" ecc --project /path/to/project
+bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/project
 ```
 
 - **项目识别**：当前目录在 git 仓库内时取仓库根；非 git 项目在当前目录有 `package.json` / `pyproject.toml` / `Cargo.toml` / `go.mod` / `Makefile` / `AGENTS.md` / `CLAUDE.md` 时取当前目录；否则需 `--project <目录>`。
-- **过程**：`scripts/install-ecc-opencode.sh` 首次把 ECC 克隆到 `~/.cache/agent-lazy-pack/ecc`（可用 `AGENT_LAZY_PACK_ECC_DIR` 覆盖），执行 `npm install` 与 `npm run build:opencode`（首次可能几分钟，需要网络/git/node/npm），再以 `OPENCODE_CONFIG_DIR=<项目>/.opencode` 调官方 `install-apply.js --target opencode --profile full --enable-hooks`。
+- **过程**：`scripts/install-ecc-opencode.sh` 首次把 ECC 克隆到 `~/.cache/skill-butler/ecc`（可用 `SKILL_BUTLER_ECC_DIR` 覆盖），执行 `npm install` 与 `npm run build:opencode`（首次可能几分钟，需要网络/git/node/npm），再以 `OPENCODE_CONFIG_DIR=<项目>/.opencode` 调官方 `install-apply.js --target opencode --profile full --enable-hooks`。
 - **产物**：`<项目>/.opencode/opencode.json`、`commands/`、`agents/`、`skills/`、`dist/`、`ecc-install-state.json` 等（完整 profile 约 15MB）；OpenCode 在该项目打开时读取 `.opencode/opencode.json`。
 - **不会触发**：没有检测到 OpenCode，或 `--agents` 显式排除了 `opencode` 时跳过；同时会照常安装 Claude Code / Codex 的全局 ECC 插件（如果检测到它们）。
 - **说明**：官方 ECC 安装器可能在 `~/.claude/ecc/state.db` 写入状态库；这是上游行为。
@@ -404,7 +410,7 @@ bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" ecc --project /path/t
 - **ECC 在 OpenCode 里没生效**  
   必须在项目目录内安装（生成 `<项目>/.opencode/`），在该项目里启动 OpenCode；首次安装需要网络和几分钟构建；确认 `./install.sh --status` 或 `ls <项目>/.opencode/opencode.json`。不在项目内时用 `--project <目录>`。
 - **skill-butler 索引没更新**  
-  运行 `./install.sh --only skill-butler` 会同步重建索引；或后台触发 `refresh-launcher.mjs`；查看 `~/.local/share/agent-lazy-pack/logs/refresh.log` 与 `./install.sh --status`。
+  运行 `./install.sh --only skill-butler` 会同步重建索引；或后台触发 `refresh-launcher.mjs`；查看 `~/.local/share/skill-butler/logs/refresh.log` 与 `./install.sh --status`。
 - **Claude Code / Codex / OpenCode 需要重启**  
   安装完成后重启对应 Agent（或开新会话）再使用斜杠命令。
 - **各项目卸载**  
@@ -421,7 +427,7 @@ bash "$HOME/.local/share/agent-lazy-pack/agent-install.sh" ecc --project /path/t
 - 所有项目均从各自 GitHub 官方仓库 / 官方 npm 包 / 官方安装器安装；安装前可先 `--dry-run` 查看将执行的命令。
 - 脚本**不需要也不应使用 sudo**；默认安装到当前用户目录。
 - 安装脚本会修改各 Agent 的全局配置（插件、hooks、settings）；skill-butler 在改写 Claude/Codex/DSH 配置文件前会生成 `.bak-skill-butler` 备份，且合并时保留其它插件条目。
-- ECC 的 OpenCode 安装会执行上游 `npm install` 与构建脚本；请确认信任 `affaan-m/ECC` 上游仓库。首次安装会在 `~/.cache/agent-lazy-pack/ecc` 保留一份源码缓存。
+- ECC 的 OpenCode 安装会执行上游 `npm install` 与构建脚本；请确认信任 `affaan-m/ECC` 上游仓库。首次安装会在 `~/.cache/skill-butler/ecc` 保留一份源码缓存。
 - Agent-Reach 登录态只保存在本机；建议按需使用小号登录。
 - 本仓库的安装脚本只做编排和索引，不收集数据；`skill-butler` 索引全部保存在本机。
 
@@ -437,7 +443,7 @@ node router/scripts/selftest.mjs
 # => selftest ok: 82 checks
 ```
 
-自测覆盖：frontmatter 解析、去重、禁用插件过滤、非懒人包排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge、交互式向导（管道输入 + dry-run 不写文件）。
+自测覆盖：frontmatter 解析、去重、禁用插件过滤、非内置排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge、交互式向导（管道输入 + dry-run 不写文件）。
 
 ## 已知边界
 
@@ -446,5 +452,5 @@ node router/scripts/selftest.mjs
 - **Codex hooks 信任**：hooks 定义变更后需重新 `/hooks` 信任；另外 Codex 版本过旧可能不支持相关事件。
 - **Gemini / Cursor / GitHub Copilot**：不接启动刷新钩子，只在安装/更新时同步生成索引。
 - **ECC OpenCode 首次安装**：依赖网络、`git`、`npm`，首次 `npm install` 可能数分钟；安装结果包含上游完整 profile（约 15MB），并可能在 `~/.claude/ecc/state.db` 写入状态。
-- **上游版本漂移**：安装方式以各项目官方仓库 2026-12 的 README / 安装脚本为准；上游更新后命令或默认行为可能变化，遇到失败先看 `logs/run-<时间>/<id>.log` 与各项目官方文档。
-- **未包含**：本仓库只包含懒人包安装器与 skill-butler，不包含原视频 HTML、项目源码或各上游项目的许可证文件；各上游项目遵循各自协议。
+- **上游版本漂移**：安装方式以各项目官方仓库 2026-12 的 README / 安装脚本为准；上游更新后命令或默认行为可能变化，遇到失败先看 `~/.local/state/skill-butler/logs/run-<时间>/<id>.log` 与各项目官方文档。
+- **未包含**：本仓库只包含skill-butler 安装器与 skill-butler，不包含原视频 HTML、项目源码或各上游项目的许可证文件；各上游项目遵循各自协议。

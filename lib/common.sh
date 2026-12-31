@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Agent 懒人包 - 公共函数（需由 install.sh source）
+# skill-butler - 公共函数（需由 install.sh source）
 
 info() { printf '%s\n' "$*"; }
 

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Agent 懒人包 - 软件 / CLI 类项目
+# skill-butler - 软件 / CLI 类项目
 
 # #44 Spec Kit --------------------------------------------------------------
 install_spec_kit() {

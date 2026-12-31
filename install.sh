@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent 懒人包 · 一键安装脚本
+# skill-butler · 一键安装脚本
 # 用法：./install.sh [options]
 set -euo pipefail
 
@@ -24,7 +24,7 @@ ARG_COUNT=$#
 
 usage() {
   cat <<'EOF'
-Agent 懒人包 · 一键安装脚本
+skill-butler · 一键安装脚本
 
 用法：
   ./install.sh [选项]
@@ -75,7 +75,7 @@ Agent 懒人包 · 一键安装脚本
 说明：
   * 不修改系统级配置，全部安装在当前用户目录下（~/.claude、~/.codex、~/.agents、~/.local 等）。
   * 首次运行会自动安装 uv。
-  * 日志与结果保存在 logs/ 目录下。
+  * 日志与结果保存在 ${XDG_STATE_HOME:-~/.local/state}/skill-butler/logs/ 下。
 EOF
 }
 
@@ -278,11 +278,13 @@ validate_tokens "--only" "$ONLY"
 validate_tokens "--skip" "$SKIP"
 detect_agents
 
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/skill-butler"
+LOG_ROOT="$STATE_DIR/logs"
+CACHE_DIR="$STATE_DIR/cache"
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
-RUN_DIR="$PACK_DIR/logs/run-$RUN_ID"
-CACHE_DIR="$PACK_DIR/.cache"
-mkdir -p "$RUN_DIR" "$CACHE_DIR" "$PACK_DIR/logs"
-ln -sfn "run-$RUN_ID" "$PACK_DIR/logs/latest"
+RUN_DIR="$LOG_ROOT/run-$RUN_ID"
+mkdir -p "$RUN_DIR" "$CACHE_DIR" "$LOG_ROOT"
+ln -sfn "run-$RUN_ID" "$LOG_ROOT/latest"
 NOTES_FILE="$RUN_DIR/notes.log"
 : > "$NOTES_FILE"
 RESULTS_FILE="$RUN_DIR/results.tsv"
@@ -321,7 +323,7 @@ else
 fi
 
 printf '╭──────────────────────────────────────────────╮\n'
-printf '│  Agent 懒人包 · 2026 GitHub 50 精选 11 项      │\n'
+printf '│  skill-butler · 11 个精选 Agent 项目一键安装    │\n'
 printf '╰──────────────────────────────────────────────╯\n'
 printf '项目目录：%s\n' "$PACK_DIR"
 printf '目标 Agent：%s\n' "$AGENT_DISPLAY"

@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Agent 懒人包 - 内置元技能 skill-butler（技能管家）
+# skill-butler - 内置元技能 skill-butler（技能管家）
 # 依赖 lib/common.sh 中的 has_agent / note；install.sh 提供 NO_HOOKS / AGENTS_OVERRIDE
 
-ROUTER_RUNTIME="$HOME/.local/share/agent-lazy-pack"
+ROUTER_RUNTIME="$HOME/.local/share/skill-butler"
 
 router_is_installed() {
   [ -f "$ROUTER_RUNTIME/refresh-launcher.mjs" ] && [ -f "$ROUTER_RUNTIME/refresh-worker.mjs" ] && [ -f "$HOME/.agents/skills/skill-butler/SKILL.md" ]

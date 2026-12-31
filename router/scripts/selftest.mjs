@@ -63,7 +63,7 @@ function testWorker() {
     const target = path.join(root, "installed", "skill-butler");
     fs.mkdirSync(path.join(target, "references"), { recursive: true });
 
-    // 锁文件：ttd 属于懒人包；third-party 来源不是懒人包
+    // 锁文件：ttd 属于内置项目；third-party 来源不是内置项目
     write(
       path.join(home, ".agents", ".skill-lock.json"),
       JSON.stringify({
@@ -287,7 +287,7 @@ function testStatusAndUninstall() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sb-selftest-status-"));
   try {
     const home = path.join(root, "home");
-    const runtime = path.join(home, ".local/share/agent-lazy-pack");
+    const runtime = path.join(home, ".local/share/skill-butler");
     const skillDir = path.join(home, ".agents", "skills", "skill-butler");
     fs.mkdirSync(path.join(skillDir, "references"), { recursive: true });
     fs.mkdirSync(runtime, { recursive: true });
@@ -312,7 +312,7 @@ function testStatusAndUninstall() {
 
     r = runNode(STATUS, [], env);
     check(r.status === 0, `status failed: ${r.stderr || r.stdout}`);
-    check(r.stdout.includes("skill-butler / 懒人包状态检查") && r.stdout.includes("检查结果"), "status output wrong");
+    check(r.stdout.includes("skill-butler 状态检查") && r.stdout.includes("检查结果"), "status output wrong");
 
     r = runNode(UNINSTALL, [], env);
     check(r.status === 0, `uninstall failed: ${r.stderr || r.stdout}`);

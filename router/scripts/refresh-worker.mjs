@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// skill-butler 索引刷新 worker：扫描懒人包已安装技能 → 写各 Agent catalog → 原子替换
+// skill-butler 索引刷新 worker：扫描已安装的内置技能 → 写各 Agent catalog → 原子替换
 // 只读扫描，不修改任何 skill 源文件；任何失败都保留旧 catalog。
 import fs from "node:fs";
 import path from "node:path";
@@ -219,7 +219,7 @@ function projectFromName(name, folder) {
 function resolveProject(name, folder) {
   const lock = lookupLock(name) || lookupLock(folder);
   if (lock && lock.source) {
-    // 锁文件里有记录就以记录为准：非懒人包来源直接排除，避免同名误收
+    // 锁文件里有记录就以记录为准：非内置来源直接排除，避免同名误收
     return projectFromSource(lock.source);
   }
   return projectFromName(name, folder);
@@ -461,13 +461,13 @@ function renderCatalog(agent, skills) {
   const lines = [
     `# skill-butler catalog · ${agent}`,
     "",
-    `> Generated at: ${new Date().toISOString()} · Installed lazy-pack skills: ${skills.length}`,
-    "> Contains only installed lazy-pack skills visible to this Agent; non-pack and uninstalled skills are excluded.",
+    `> Generated at: ${new Date().toISOString()} · Installed bundled skills: ${skills.length}`,
+    "> Contains only installed bundled skills visible to this Agent; non-bundled and uninstalled skills are excluded.",
     "> After choosing a skill, read that skill's own SKILL.md before acting.",
     "",
   ];
   if (!skills.length) {
-    lines.push("(No lazy-pack skills are currently available)", "");
+    lines.push("(No bundled skills are currently available)", "");
     return lines.join("\n");
   }
   const groups = new Map();
@@ -502,7 +502,7 @@ function renderFallback(agentSkills) {
     "",
   ];
   if (!list.length) {
-    lines.push("(No lazy-pack skills are currently available)", "");
+    lines.push("(No bundled skills are currently available)", "");
     return lines.join("\n");
   }
   const groups = new Map();

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Agent 懒人包 - 技能包 / 插件类项目
+# skill-butler - 技能包 / 插件类项目
 
 skill_exists() { # skill_exists <skill-dir-name>
   local base

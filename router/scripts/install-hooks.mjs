@@ -28,7 +28,7 @@ for (let i = 0; i < args.length; i++) {
   else if (!arg.startsWith("-") && runtimeArg === null) runtimeArg = arg;
 }
 
-const RUNTIME_DIR = path.resolve(runtimeArg || process.env.SKILL_BUTLER_HOME || path.join(HOME, ".local/share/agent-lazy-pack"));
+const RUNTIME_DIR = path.resolve(runtimeArg || process.env.SKILL_BUTLER_HOME || path.join(HOME, ".local/share/skill-butler"));
 const LAUNCHER = path.join(RUNTIME_DIR, "refresh-launcher.mjs");
 const HOOK_WRAPPER = path.join(RUNTIME_DIR, "refresh-hook.sh");
 const selected = new Set(
@@ -194,7 +194,17 @@ function mergeDshPatch(file, pluginPath) {
     return "created";
   }
   const raw = fs.readFileSync(file, "utf8");
-  if (raw.includes("skill-butler-refresh")) return "unchanged";
+  if (raw.includes("skill-butler-refresh")) {
+    // 已有自己的条目：只更新插件路径（迁移/换目录时用），其余内容保持不动
+    const updated = raw.replace(
+      /(- id: skill-butler-refresh\n\s+name: )("(?:[^"\\]|\\.)*"|'[^']*'|[^\n]+)/,
+      `$1${JSON.stringify(pluginPath)}`
+    );
+    if (updated === raw) return "unchanged";
+    backup(file);
+    writeAtomic(file, updated);
+    return "updated";
+  }
   const codeOnly = raw
     .split(/\r?\n/)
     .map((line) => line.replace(/#.*$/, "").trim())

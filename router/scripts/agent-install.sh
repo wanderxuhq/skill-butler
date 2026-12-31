@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent 友好的懒人包装/更新入口：把目标 id 转成 install.sh --only <id>
+# Agent 友好的 skill-butler 安装/更新入口：把目标 id 转成 install.sh --only <id>
 # 例：agent-install.sh ecc
 #     agent-install.sh ecc --project /path/to/project
 #     agent-install.sh graphify archify --dry-run
@@ -9,8 +9,8 @@ usage() {
   cat <<'EOF'
 用法：agent-install.sh <项目id|组> [更多id...] [选项]
 
-把懒人包组件（skill / 插件 / CLI / 脚本 / 项目级适配）装到本机，等价于：
-  <lazy-pack>/install.sh --only <id1,id2,...> [选项]
+把 skill-butler 组件（skill / 插件 / CLI / 脚本 / 项目级适配）装到本机，等价于：
+  <skill-butler>/install.sh --only <id1,id2,...> [选项]
 
 常用 id / 别名：
   ecc, graphify, caveman, archify, understand-anything (understand),
@@ -40,12 +40,12 @@ die() {
   exit 2
 }
 
-RUNTIME_DIR="${SKILL_BUTLER_HOME:-$HOME/.local/share/agent-lazy-pack}"
+RUNTIME_DIR="${SKILL_BUTLER_HOME:-$HOME/.local/share/skill-butler}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pack_dir=""
 
-if [ -n "${AGENT_LAZY_PACK_DIR:-}" ] && [ -f "$AGENT_LAZY_PACK_DIR/install.sh" ]; then
-  pack_dir="$AGENT_LAZY_PACK_DIR"
+if [ -n "${SKILL_BUTLER_PACK_DIR:-}" ] && [ -f "$SKILL_BUTLER_PACK_DIR/install.sh" ]; then
+  pack_dir="$SKILL_BUTLER_PACK_DIR"
 fi
 if [ -z "$pack_dir" ] && [ -f "$RUNTIME_DIR/config.json" ] && command -v node >/dev/null 2>&1; then
   pack_dir="$(node -e '
@@ -65,7 +65,7 @@ if [ -z "$pack_dir" ]; then
   fi
 fi
 if [ -z "$pack_dir" ] || [ ! -f "$pack_dir/install.sh" ]; then
-  printf 'agent-install：找不到 lazy pack 安装脚本。请先运行 ./install.sh --only skill-butler 更新，或设置 AGENT_LAZY_PACK_DIR。\n' >&2
+  printf 'agent-install：找不到 skill-butler 仓库的安装脚本。请先运行 ./install.sh --only skill-butler 更新，或设置 SKILL_BUTLER_PACK_DIR。\n' >&2
   exit 1
 fi
 

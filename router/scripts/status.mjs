@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// skill-butler doctor / 懒人包状态检查（只读）
+// skill-butler doctor / 状态检查（只读）
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,7 +8,7 @@ import { readJson } from "./refresh-common.mjs";
 const HOME = os.homedir();
 const RUNTIME_DIR = process.env.SKILL_BUTLER_HOME
   ? path.resolve(process.env.SKILL_BUTLER_HOME)
-  : path.join(HOME, ".local/share/agent-lazy-pack");
+  : path.join(HOME, ".local/share/skill-butler");
 const XDG_CONFIG = process.env.XDG_CONFIG_HOME ? path.resolve(process.env.XDG_CONFIG_HOME) : path.join(HOME, ".config");
 const CLAUDE_HOME = process.env.CLAUDE_CONFIG_DIR ? path.resolve(process.env.CLAUDE_CONFIG_DIR) : path.join(HOME, ".claude");
 const CODEX_HOME = process.env.CODEX_HOME ? path.resolve(process.env.CODEX_HOME) : path.join(HOME, ".codex");
@@ -141,7 +141,7 @@ function catalogCounts(dir, agents) {
 
 function main() {
   const issues = [];
-  console.log("skill-butler / 懒人包状态检查");
+  console.log("skill-butler 状态检查");
   console.log(`HOME: ${HOME}`);
   console.log(`Agent 检测: ${detectAgents().join(", ") || "（无）"}`);
   console.log("");
@@ -210,7 +210,6 @@ function main() {
   const claudeHas = hookFileHasOur(claudeSettings);
   const claudeExists = exists(claudeSettings);
   console.log(`  Claude Code: ${claudeHas ? "已配置" : claudeExists ? "未配置" : "无 settings.json"}`);
-  if (!claudeHas && exists(path.join(HOME, ".claude"))) issues.push("Claude Code 的 skill-butler 钩子未配置");
   const codexHooks = path.join(CODEX_HOME, "hooks.json");
   const codexHas = hookFileHasOur(codexHooks);
   console.log(`  Codex: ${codexHas ? "已配置（需在 /hooks 信任）" : exists(codexHooks) ? "未配置" : "无 hooks.json"}`);

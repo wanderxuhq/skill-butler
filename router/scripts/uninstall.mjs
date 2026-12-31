@@ -12,7 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = os.homedir();
 const RUNTIME_DIR = process.env.SKILL_BUTLER_HOME
   ? path.resolve(process.env.SKILL_BUTLER_HOME)
-  : path.join(HOME, ".local/share/agent-lazy-pack");
+  : path.join(HOME, ".local/share/skill-butler");
 const XDG_CONFIG = process.env.XDG_CONFIG_HOME ? path.resolve(process.env.XDG_CONFIG_HOME) : path.join(HOME, ".config");
 const CLAUDE_HOME = process.env.CLAUDE_CONFIG_DIR ? path.resolve(process.env.CLAUDE_CONFIG_DIR) : path.join(HOME, ".claude");
 const CODEX_HOME = process.env.CODEX_HOME ? path.resolve(process.env.CODEX_HOME) : path.join(HOME, ".codex");
@@ -84,7 +84,7 @@ function main() {
   }
 
   // 3) 删除运行时目录
-  if (path.basename(RUNTIME_DIR) === "agent-lazy-pack") {
+  if (path.basename(RUNTIME_DIR) === "skill-butler") {
     removePath(RUNTIME_DIR, RUNTIME_DIR);
   } else {
     console.log(`跳过非预期运行时目录：${RUNTIME_DIR}`);
