@@ -1,142 +1,142 @@
 # skill-butler
 
-个人 Agent skill 套件：10 个核心 skill（入口 `ss`）+ Rust 开发 CLI `skb`。skill 本体全是 Markdown；版本历史由 git 管理。
+A personal Agent skill suite: 10 core skills (entry point `ss`) plus the Rust development CLI `skb`. Every skill is Markdown; git tracks version history.
 
-## 安装
+## Installation
 
-需要 `bash`；安装脚本会自动选择可用的 `skb`（必要时从 `tools/skb/` 编译）。
+Requires `bash`. The install script selects a working `skb` (building it from `tools/skb/` when needed).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
 ```
 
-一条命令完成：下载仓库压缩包 → 安装到 `~/.local/share/skill-butler` → 构建 `dist/` → 把 10 个 skill 软链到 `~/.agents/skills`（以及存在的 `~/.claude/skills`、`~/.cursor/skills`）→ 在 `~/.local/bin/skb` 创建 CLI 软链 → 运行 `skb doctor` 检查。
+One command downloads the repository archive, installs to `~/.local/share/skill-butler`, builds `dist/`, symlinks the 10 skills into `~/.agents/skills` (plus existing `~/.claude/skills` and `~/.cursor/skills`), creates the `skb` CLI link at `~/.local/bin/skb`, and runs `skb doctor`.
 
-常用选项：
+Common options:
 
 ```bash
-# 指定/追加 Agent 目录（可重复）
+# Add or select an Agent skill directory (repeatable)
 curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash -s -- --target ~/.cursor/skills
 
-# 目标已有同名真实目录或外部软链：先备份再替换
+# Back up and replace existing real directories or external symlinks at the target
 curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash -s -- --force
 
-# 已下载 install.sh 时指定安装目录/分支
+# With a downloaded install.sh, set the install directory or branch
 bash install.sh --home ~/apps/skill-butler --ref main
 bash install.sh --help
 ```
 
-- 默认安装目录 `~/.local/share/skill-butler`（`--home` 或 `SKILL_BUTLER_HOME`）；默认分支 `main`（`--ref` 或 `SKILL_BUTLER_REF`）。
-- `--force` 的旧目录备份到 `<target>/.skill-butler-dev-backup/<时间戳>/`；`~/.local/bin/skb` 已存在且不是本套件链接时，只有加 `--force` 才备份覆盖。
-- 重新运行同一命令即可升级；已有的同路径软链保持不变。
-- 可选长期路由偏好：`~/.config/skill-butler/rules.md`（一行一条，`#` 开头为注释）。
+- Default install directory: `~/.local/share/skill-butler` (`--home` or `SKILL_BUTLER_HOME`); default branch: `main` (`--ref` or `SKILL_BUTLER_REF`).
+- With `--force`, old directories are backed up under `<target>/.skill-butler-dev-backup/<timestamp>/`. If `~/.local/bin/skb` exists and is not a link owned by this suite, `--force` backs it up and replaces it.
+- Re-run the same command to upgrade; existing symlinks at the same paths stay valid.
+- Optional long-term routing preferences: `~/.config/skill-butler/rules.md` (one rule per line; `#` starts a comment).
 
-在仓库里开发 skill（使用当前源码）：
+Developing skills in a repository checkout (uses the current sources):
 
 ```bash
-./scripts/dev-link.sh     # 构建并用当前仓库 dist/ 软链到 Agent 目录
+./scripts/dev-link.sh     # build and link this checkout's dist/ into Agent directories
 ./bin/skb doctor
 ```
 
-> 安装版（`~/.local/share/skill-butler`）与仓库开发版不要同时链接到同一批 Agent 目录；切换时加 `--force` 备份旧链接。
+> Use either the installed copy (`~/.local/share/skill-butler`) or a checkout for a given Agent directory. When switching, pass `--force` to back up the old links.
 
-## 使用
+## Usage
 
-- 入口 skill 是 `ss`。让 Agent 用 `ss` 选 skill，或直接描述任务；每次先读 `dist/skills/ss/references/catalog.md`：选 **1 个主 skill**；需求有多个独立交付物或后续阶段时，可再带支持 skill（最多共 **3 个任务 skill**，另加 `coding-baseline` 基线），并行或按顺序执行。
-- 优先级：用户明确点名 → 项目 `AGENTS.md` / `CLAUDE.md` → `rules.md` → 任务型 skill（编码/评审任务叠加 `coding-baseline`）→ 后续流程；候选分不清时只问一个问题。
-- 可直接点名 skill 名，例如 `clarify`、`plan`、`implement`、`review`。
-- 输出语言跟随用户。
+- The entry skill is `ss`. Ask the Agent to route with `ss`, or describe the task directly. It reads `dist/skills/ss/references/catalog.md` and selects one lead skill. When a request has multiple independent deliverables or later stages, it adds supporting skills (at most 3 task skills total, plus `coding-baseline` as a baseline), executed in parallel or in order.
+- Priority: explicit user request → project `AGENTS.md` / `CLAUDE.md` → `rules.md` → task skill (with `coding-baseline` stacked for coding/review work) → follow-up flow. Ask one question when candidates are unclear.
+- You can also name a skill directly, for example `clarify`, `plan`, `implement`, or `review`.
+- Replies follow the user's language.
 
-## Skill 一览
+## Skills
 
-| skill | 用途 | 模式 |
+| Skill | Purpose | Modes |
 |---|---|---|
-| `ss` | 入口路由 | — |
-| `coding-baseline` | 编码行为基线（最小完整改动、可验证目标、外科手术式修改） | lite / full / ultra / off |
-| `clarify` | 写代码前问清需求/设计/工作流 | interview（默认）/ docs / workflow |
-| `plan` | 规格、票据、决策地图、issue 分诊 | spec（默认）/ tickets / wayfinder / triage |
-| `implement` | 实现任务、spec 或 test-first 开发 | task（默认）/ spec / test-first |
-| `diagnose` | 证据优先地诊断难 bug/性能回归 | — |
-| `review` | 审查改动、整仓质量或架构深化点 | change（默认）/ senior / repo / architecture |
-| `understand` | 理解/解释/分析代码库影响（prompt-only） | graph（默认）/ ask / explain / diff / domain / onboard |
-| `merge` | 把外部 skill 吸收进本套件（先讨论分类，确认后 apply） | propose（默认）/ apply |
-| `docs` | 写、重构、校验项目文档与 Agent 文档 | — |
+| `ss` | Entry router | — |
+| `coding-baseline` | Coding behavior baseline (smallest complete change, verifiable goals, surgical edits) | lite / full / ultra / off |
+| `clarify` | Clarify requirements, design, or workflows before coding | interview (default) / docs / workflow |
+| `plan` | Specs, tickets, decision maps, issue triage | spec (default) / tickets / wayfinder / triage |
+| `implement` | Implement a task, spec, or test-first work | task (default) / spec / test-first |
+| `diagnose` | Evidence-first diagnosis of hard bugs and performance regressions | — |
+| `review` | Review changes, whole-repo quality, or architecture deepening opportunities | change (default) / senior / repo / architecture |
+| `understand` | Understand, explain, or analyze codebase impact (prompt-only) | graph (default) / ask / explain / diff / domain / onboard |
+| `merge` | Adopt an external skill into this suite without duplication (discuss classification, then apply) | propose (default) / apply |
+| `docs` | Write, restructure, and verify project and Agent documentation | — |
 
-共用规则在 `shared/`：`coding-principles.md`、`testing.md`、`review-standards.md`、`deep-module-vocab.md`、`domain-modeling.md`。
+Shared rules live in `shared/`: `coding-principles.md`, `testing.md`, `review-standards.md`, `deep-module-vocab.md`, `domain-modeling.md`.
 
-常用流程（完整列表在 `skills/ss/references/flows.md`）：
+Common flows (full list in `skills/ss/references/flows.md`):
 
-| 场景 | 链路 |
+| Scenario | Chain |
 |---|---|
-| 模糊需求到实现 | `clarify` → `plan` → `implement` → `review` |
-| 小 bug | `diagnose` → `implement`（test-first）→ `review` |
-| 陌生代码库 | `understand` → `plan` 或 `review` |
-| 架构/重构评审 | `understand` → `review`（architecture）→ `plan` → `implement` |
-| 吸收外部 skill | `merge`（propose → 讨论 → 确认 → apply → review） |
-| 写/整理文档 | `docs` |
-| 同时改代码并更新文档 | 主 skill（如 `implement`）+ 支持 skill（如 `docs`） |
+| Vague request to implementation | `clarify` → `plan` → `implement` → `review` |
+| Small bug | `diagnose` → `implement` (test-first) → `review` |
+| Unfamiliar codebase | `understand` → `plan` or `review` |
+| Architecture / refactor review | `understand` → `review` (architecture) → `plan` → `implement` |
+| Adopt an external skill | `merge` (propose → discuss → confirm → apply → review) |
+| Write or organize docs | `docs` |
+| Change code and update docs | Lead skill (e.g. `implement`) + supporting skill (e.g. `docs`) |
 
-## 开发
+## Development
 
-仓库内用 `./bin/skb`（安装版直接用 `skb`）：
+Inside the repository use `./bin/skb`; the installed CLI is `skb`:
 
 ```bash
-./bin/skb new my-skill --description "..." --trigger "my skill"    # 新建 skill
-./bin/skb lint                                                      # 校验结构、引用、trigger 冲突
-./bin/skb build                                                     # 生成 dist/ 和 catalog
-./bin/skb doctor                                                    # 检查 dist 与 Agent 目录软链
-./scripts/dev-link.sh                                               # 新增/删除 skill 后同步软链
+./bin/skb new my-skill --description "..." --trigger "my skill"    # create a skill
+./bin/skb lint                                                      # validate structure, references, trigger conflicts
+./bin/skb build                                                     # build dist/ and catalog
+./bin/skb doctor                                                    # check dist and Agent-directory symlinks
+./scripts/dev-link.sh                                               # sync symlinks after adding/removing a skill
 ```
 
-| 命令 | 说明 |
+| Command | Description |
 |---|---|
-| `skb lint [--strict] [--json]` | 静态校验；`--strict` 把 warning 也算失败 |
-| `skb build [--check]` | 原子写出 `dist/`；`--check` 只检查是否最新（drift 退出 1） |
-| `skb list [--json]` / `skb show <name> [--json]` | 查看套件 / 单个 skill |
-| `skb inspect <路径或已安装名> [--limit N]` | 只读解析外部 skill 并列出重叠候选（`merge` 用） |
-| `skb doctor [--target DIR]... [--json]` | lint + dist + 软链体检 |
+| `skb lint [--strict] [--json]` | Static validation; `--strict` treats warnings as failures |
+| `skb build [--check]` | Atomically writes `dist/`; `--check` reports drift and exits 1 |
+| `skb list [--json]` / `skb show <name> [--json]` | List the suite / show one skill |
+| `skb inspect <path or installed name> [--limit N]` | Read-only inspection of an external skill with overlap candidates (for `merge`) |
+| `skb doctor [--target DIR]... [--json]` | Lint + dist + symlink health check |
 
-全局参数：`--root <dir>`、`-h/--help`、`-V/--version`；退出码 `0` 成功、`1` 校验/构建/体检失败、`2` 用法错误。
+Global options: `--root <dir>`, `-h/--help`, `-V/--version`. Exit codes: `0` success, `1` validation/build/doctor failure, `2` usage error.
 
-- **改已有 skill**：编辑 `skills/` 或 `shared/` → `./bin/skb lint && ./bin/skb build`（软链指向 `dist/`，改完直接生效）。`skb build` 会递归把被引用的 `shared/` 文件复制到 `dist/skills/<name>/references/shared/`。
-- **换平台/改 `skb` 本身**：源码在 `tools/skb/`，无第三方依赖；`cargo test --manifest-path tools/skb/Cargo.toml` 后重新编译并替换 `bin/skb`。
-- **唯一手写真源**是 `skills/` 和 `shared/`；`dist/` 与 `dist/skills/ss/references/catalog.md` 由 `skb build` 生成，不要手改。
-- **吸收外部 skill**：先 `skb inspect <路径>`，按 `merge` skill 的 `propose` 流程讨论分类并等你确认后再改。
+- **Editing an existing skill**: edit `skills/` or `shared/` → `./bin/skb lint && ./bin/skb build` (symlinks target `dist/`, so changes take effect immediately). `skb build` recursively copies referenced `shared/` files into `dist/skills/<name>/references/shared/`.
+- **Switching platforms / changing `skb`**: the source is in `tools/skb/` with no third-party dependencies; run `cargo test --manifest-path tools/skb/Cargo.toml`, then rebuild and replace `bin/skb`.
+- **Single hand-written source of truth**: `skills/` and `shared/`. `dist/` and `dist/skills/ss/references/catalog.md` are generated by `skb build`; do not edit them by hand.
+- **Adopting an external skill**: run `skb inspect <path>` first, then follow the `merge` skill's `propose` flow to discuss classification and wait for confirmation before editing.
 
 ### Frontmatter
 
-`skills/<name>/SKILL.md` 使用单行 frontmatter 子集：
+`skills/<name>/SKILL.md` uses a single-line frontmatter subset:
 
 ```yaml
 ---
-name: my-skill                 # 必填，lowercase kebab-case，与目录名一致
-description: "..."             # 必填，单行
-invocation: model              # 可选：model（默认）或 user
-triggers: [my skill, 我的技能] # model skill 必填且非空
-modes: [fast, careful]         # 可选，kebab-case，正文中需出现
+name: my-skill                 # required, lowercase kebab-case, matches directory name
+description: "..."             # required, one line
+invocation: model              # optional: model (default) or user
+triggers: [my skill, my trigger] # required and non-empty for model skills
+modes: [fast, careful]         # optional, kebab-case; mention in the body
 ---
 ```
 
-`version` / `status` 可选，`skb new` 默认省略 `version`。数组项用逗号分隔；`description` 上限 1024 字符。
+`version` and `status` are optional; `skb new` omits `version` by default. Array items are comma-separated; `description` is capped at 1024 characters.
 
-## 目录结构
+## Directory Layout
 
 ```text
 skill-butler/
-├── install.sh              # 一键安装脚本（curl | bash）
-├── bin/skb                 # 预编译 Rust CLI
-├── tools/skb/              # Rust 源码 + cargo 测试
-├── skills/                 # 10 个 skill 源文件（唯一手写真源）
-├── shared/                 # 跨 skill 共用规则
-├── scripts/dev-link.sh     # 调 bin/skb build 并软链 dist 到 Agent 目录
-├── dist/                   # skb build 产物（gitignore）
-├── .cache/                 # 临时缓存（gitignore）
+├── install.sh              # one-command installer (curl | bash)
+├── bin/skb                 # prebuilt Rust CLI
+├── tools/skb/              # Rust source + cargo tests
+├── skills/                 # 10 skill sources (the single hand-written source of truth)
+├── shared/                 # rules shared across skills
+├── scripts/dev-link.sh     # runs bin/skb build and links dist/ into Agent directories
+├── dist/                   # skb build output (gitignored)
+├── .cache/                 # temporary cache (gitignored)
 └── README.md
 ```
 
-## 说明与边界
+## Notes and Boundaries
 
-- `skb lint` 做静态校验（结构、引用、精确冲突）；skill 质量和真实路由需要在会话中验证。
-- `merge` 的“先讨论分类、确认后 apply”依赖执行模型遵守 skill 指令，校验工具不能强制对话流程。
-- `docs` 的自动检查（示例编译、导出覆盖、链接/redirect）使用项目自己的文档工具链。
-- `understand` 是 prompt-only 轻量实现，不包含上游 JS/Python 图谱引擎、Figma API 或云端发布。
+- `skb lint` performs static checks (structure, references, exact conflicts); skill quality and real routing are validated in a live session.
+- `merge`'s "discuss classification first, apply after confirmation" relies on the executing model following the skill instructions; the checker cannot enforce the conversation flow.
+- `docs` automated checks (example compilation, export coverage, links/redirects) use the project's own documentation toolchain.
+- `understand` is a lightweight prompt-only implementation; the upstream JS/Python graph engine, Figma API, and cloud publishing are outside its scope.

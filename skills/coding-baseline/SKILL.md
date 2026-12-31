@@ -4,7 +4,7 @@ description: "Behavioral baseline for coding tasks: think before coding, smalles
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [baseline, coding baseline, ponytail, karpathy, yagni, simplest solution, 写代码准则, 懒人, 最小改动, 过度设计]
+triggers: [baseline, coding baseline, ponytail, karpathy, yagni, simplest solution, coding guidelines, lazy, minimal change, over-engineering]
 ---
 
 # coding-baseline

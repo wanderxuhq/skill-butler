@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# skill-butler 一键安装脚本：下载/读取压缩包（不依赖 git），构建 dist 并链接到 Agent 目录。
-# 用法：curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
+# skill-butler one-command installer: download/read an archive, build dist, and link into Agent directories.
+# Usage: curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
 #       bash install.sh [--home DIR] [--ref REF] [--target DIR]... [--force]
 set -euo pipefail
 
@@ -12,29 +12,29 @@ TARGETS=()
 
 usage() {
   cat <<'EOF'
-skill-butler 一键安装脚本（不需要 git，也不需要 Node）
+skill-butler one-command installer
 
-用法：
+Usage:
   curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
-  bash install.sh [选项]
+  bash install.sh [options]
 
-选项：
-  --home <dir>     安装目录（默认：~/.local/share/skill-butler；也可用 SKILL_BUTLER_HOME）
-  --ref <ref>      下载的分支/tag（默认：main；也可用 SKILL_BUTLER_REF）
-  --target <dir>   要链接到的 Agent 技能目录，可重复；默认 ~/.agents/skills 以及存在的 ~/.claude/skills、~/.cursor/skills
-  --force          目标已有同名真实目录/外部软链时先备份再替换；~/.local/bin/skb 冲突时先备份
-  -h, --help       显示本帮助
+Options:
+  --home <dir>     Install directory (default: ~/.local/share/skill-butler; or SKILL_BUTLER_HOME)
+  --ref <ref>      Branch/tag to download (default: main; or SKILL_BUTLER_REF)
+  --target <dir>   Agent skill directory to link into, repeatable; default: ~/.agents/skills and existing ~/.claude/skills, ~/.cursor/skills
+  --force          Back up and replace existing real directories/external symlinks at the target; back up conflicting ~/.local/bin/skb
+  -h, --help       Show this help
 
-脚本会下载仓库压缩包到临时目录，复制到安装目录，构建 dist/，软链技能到 Agent 目录，并在 ~/.local/bin/skb 创建 CLI 软链，最后运行 skb doctor。
-安装目录若已有同名软链（同一路径重装/升级）会直接沿用；指向其他位置的旧软链需要 --force。
-本地执行脚本所在的仓库时，会直接使用本地源码而不是下载。
+The script downloads the repository archive into a temp directory, copies it to the install directory, builds dist/, links skills into Agent directories, creates the CLI link at ~/.local/bin/skb, and runs skb doctor.
+Existing symlinks at the same install paths (same-path reinstall/upgrade) are kept; old symlinks pointing elsewhere need --force.
+When run from a local checkout, the script uses the local sources instead of downloading.
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --home)
-      [ $# -ge 2 ] || { printf '错误：--home 需要一个目录\n' >&2; exit 2; }
+      [ $# -ge 2 ] || { printf 'error: --home needs a directory\n' >&2; exit 2; }
       HOME_DIR="$2"
       shift 2
       ;;
@@ -43,7 +43,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --ref)
-      [ $# -ge 2 ] || { printf '错误：--ref 需要一个值\n' >&2; exit 2; }
+      [ $# -ge 2 ] || { printf 'error: --ref needs a value\n' >&2; exit 2; }
       REF="$2"
       shift 2
       ;;
@@ -52,7 +52,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --target)
-      [ $# -ge 2 ] || { printf '错误：--target 需要一个目录\n' >&2; exit 2; }
+      [ $# -ge 2 ] || { printf 'error: --target needs a directory\n' >&2; exit 2; }
       TARGETS+=("$2")
       shift 2
       ;;
@@ -69,7 +69,7 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     *)
-      printf '错误：未知参数 %s\n\n' "$1" >&2
+      printf 'error: unknown argument %s\n\n' "$1" >&2
       usage >&2
       exit 2
       ;;
@@ -77,7 +77,7 @@ while [ $# -gt 0 ]; do
 done
 
 fail() {
-  printf '错误：%s\n' "$*" >&2
+  printf 'error: %s\n' "$*" >&2
   exit 1
 }
 
@@ -86,7 +86,7 @@ case "$HOME_DIR" in
   *) HOME_DIR="$(pwd -P)/$HOME_DIR" ;;
 esac
 
-# 1. 找到源码：本地仓库执行时直接用本地源码；管道/单独脚本执行时下载压缩包
+# 1. Find the source: local checkout uses its own sources; piped/standalone script downloads the archive
 SCRIPT_PATH="${BASH_SOURCE[0]:-}"
 SCRIPT_DIR=""
 if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
@@ -99,31 +99,31 @@ trap 'rm -rf "$TMP_DIR" ${STAGE:+"$STAGE"}' EXIT
 
 if [ -n "$SCRIPT_DIR" ] && [ -d "$SCRIPT_DIR/skills" ] && [ -d "$SCRIPT_DIR/bin" ] && [ -f "$SCRIPT_DIR/scripts/dev-link.sh" ]; then
   SRC="$SCRIPT_DIR"
-  printf '使用本地源码：%s\n' "$SRC"
+  printf 'Using local sources: %s\n' "$SRC"
 else
   URL="${SKILL_BUTLER_TARBALL_URL:-https://github.com/${REPO}/archive/${REF}.tar.gz}"
   ARCHIVE="$TMP_DIR/source.tar.gz"
-  printf '下载 %s\n' "$URL"
+  printf 'Downloading %s\n' "$URL"
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL "$URL" -o "$ARCHIVE" || fail "下载失败：$URL"
+    curl -fsSL "$URL" -o "$ARCHIVE" || fail "download failed: $URL"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$ARCHIVE" "$URL" || fail "下载失败：$URL"
+    wget -qO "$ARCHIVE" "$URL" || fail "download failed: $URL"
   else
-    fail "需要 curl 或 wget 来下载安装包"
+    fail "curl or wget is required to download the archive"
   fi
   mkdir -p "$TMP_DIR/extract"
-  tar -xzf "$ARCHIVE" -C "$TMP_DIR/extract" || fail "解压安装包失败"
+  tar -xzf "$ARCHIVE" -C "$TMP_DIR/extract" || fail "failed to extract the archive"
   SRC="$(find "$TMP_DIR/extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  [ -n "$SRC" ] && [ -d "$SRC/skills" ] && [ -d "$SRC/bin" ] && [ -f "$SRC/scripts/dev-link.sh" ] || fail "下载的压缩包结构不正确（缺少 skills/、bin/ 或 scripts/dev-link.sh）"
+  [ -n "$SRC" ] && [ -d "$SRC/skills" ] && [ -d "$SRC/bin" ] && [ -f "$SRC/scripts/dev-link.sh" ] || fail "unexpected archive layout (missing skills/, bin/, or scripts/dev-link.sh)"
 fi
 
 if [ -e "$HOME_DIR" ]; then
   if [ "$(cd "$HOME_DIR" && pwd -P)" = "$(cd "$SRC" && pwd -P)" ]; then
-    fail "安装目录不能和源码目录相同：$HOME_DIR；请换一个 --home 或直接使用 ./scripts/dev-link.sh"
+    fail "install directory must differ from the source directory: $HOME_DIR; choose another --home or use ./scripts/dev-link.sh directly"
   fi
 fi
 
-# 2. 组装 staging 目录并构建 dist
+# 2. Assemble the staging directory and build dist
 STAGE="${HOME_DIR}.stage.$$"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/scripts" "$STAGE/tools/skb"
@@ -138,7 +138,7 @@ if [ -d "$SRC/tools/skb/src" ]; then
 fi
 [ -f "$SRC/README.md" ] && cp "$SRC/README.md" "$STAGE/README.md"
 
-# 自动选择当前平台可用的 skb：先找按平台命名的预编译文件，再试通用 bin/skb，最后用 cargo 编译
+# Auto-select a usable skb for this platform: platform-named prebuilt first, then generic bin/skb, then cargo build
 os="$(uname -s | tr '[:upper:]' '[:lower:]')"
 arch="$(uname -m)"
 case "$arch" in arm64|aarch64) arch="aarch64" ;; x86_64|amd64) arch="x86_64" ;; esac
@@ -153,33 +153,33 @@ if [ -n "$prebuilt" ]; then
   cp "$prebuilt" "$STAGE/bin/skb"
   chmod 755 "$STAGE/bin/skb"
 else
-  printf '使用 cargo 编译当前平台的 skb……\n'
+  printf 'Building skb for this platform with cargo...\n'
   if command -v cargo >/dev/null 2>&1 && [ -f "$STAGE/tools/skb/Cargo.toml" ]; then
-    cargo build --release --quiet --manifest-path "$STAGE/tools/skb/Cargo.toml" || { rm -rf "$STAGE"; fail "cargo 编译 skb 失败"; }
+    cargo build --release --quiet --manifest-path "$STAGE/tools/skb/Cargo.toml" || { rm -rf "$STAGE"; fail "cargo failed to build skb"; }
     cp "$STAGE/tools/skb/target/release/skb" "$STAGE/bin/skb"
     chmod 755 "$STAGE/bin/skb"
     rm -rf "$STAGE/tools/skb/target"
   else
-    fail "当前平台没有可用的预编译 skb，且未找到 cargo；请安装 Rust 工具链后重试"
+    fail "no prebuilt skb is usable on this platform and cargo was not found; install a Rust toolchain and retry"
   fi
 fi
-"$STAGE/bin/skb" --root "$STAGE" build || { rm -rf "$STAGE"; fail "构建 dist 失败"; }
+"$STAGE/bin/skb" --root "$STAGE" build || { rm -rf "$STAGE"; fail "failed to build dist"; }
 
-# 3. 原子替换安装目录（失败时保留旧目录）
+# 3. Replace the install directory atomically (keep the old directory on failure)
 mkdir -p "$(dirname "$HOME_DIR")"
 BACKUP=""
 if [ -e "$HOME_DIR" ]; then
   BACKUP="${HOME_DIR}.old.$$"
   rm -rf "$BACKUP"
-  mv "$HOME_DIR" "$BACKUP" || { rm -rf "$STAGE"; fail "无法备份旧安装目录：$HOME_DIR"; }
+  mv "$HOME_DIR" "$BACKUP" || { rm -rf "$STAGE"; fail "cannot back up old install directory: $HOME_DIR"; }
 fi
 if ! mv "$STAGE" "$HOME_DIR"; then
   [ -n "$BACKUP" ] && mv "$BACKUP" "$HOME_DIR"
-  fail "无法写入安装目录：$HOME_DIR"
+  fail "cannot write install directory: $HOME_DIR"
 fi
 [ -n "$BACKUP" ] && rm -rf "$BACKUP"
 
-# 4. 创建 ~/.local/bin/skb（安全处理已有文件）
+# 4. Create ~/.local/bin/skb (handle existing files safely)
 BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 mkdir -p "$BIN_DIR"
 BIN_LINK="$BIN_DIR/skb"
@@ -191,14 +191,14 @@ if [ -e "$BIN_LINK" ] || [ -L "$BIN_LINK" ]; then
       mv "$BIN_LINK" "${BIN_LINK}.bak.$(date +%Y%m%d-%H%M%S)"
       ln -s "$HOME_DIR/bin/skb" "$BIN_LINK"
     else
-      printf '提示：%s 已存在（不是本套件的链接），未覆盖；可直接使用 %s/bin/skb，或加 --force 重试\n' "$BIN_LINK" "$HOME_DIR" >&2
+      printf 'Note: %s already exists (not a link from this suite); leaving it untouched. Use %s/bin/skb directly, or rerun with --force\n' "$BIN_LINK" "$HOME_DIR" >&2
     fi
   fi
 else
   ln -s "$HOME_DIR/bin/skb" "$BIN_LINK"
 fi
 
-# 5. 链接技能到 Agent 目录并检查
+# 5. Link skills into Agent directories and verify
 link_args=(--no-build)
 [ "$FORCE" = "1" ] && link_args+=(--force)
 for t in "${TARGETS[@]}"; do link_args+=(--target "$t"); done
@@ -206,10 +206,10 @@ for t in "${TARGETS[@]}"; do link_args+=(--target "$t"); done
 
 doctor_args=()
 for t in "${TARGETS[@]}"; do doctor_args+=(--target "$t"); done
-"$HOME_DIR/bin/skb" --root "$HOME_DIR" doctor "${doctor_args[@]}" || fail "安装后检查未通过；可运行 $HOME_DIR/bin/skb doctor 查看详情"
+"$HOME_DIR/bin/skb" --root "$HOME_DIR" doctor "${doctor_args[@]}" || fail "post-install check failed; run $HOME_DIR/bin/skb doctor for details"
 
-printf '\n安装完成：\n'
-printf '  套件目录：%s\n' "$HOME_DIR"
-printf '  CLI：%s（若 PATH 包含 %s，可直接运行 skb）\n' "$HOME_DIR/bin/skb" "$BIN_DIR"
-printf '  入口 skill：ss（旧名 skill-butler）\n'
-printf '  重新打开 Agent 或新开会话后生效。\n'
+printf '\nInstallation complete:\n'
+printf '  Suite directory: %s\n' "$HOME_DIR"
+printf '  CLI: %s (if PATH includes %s, run `skb` directly)\n' "$HOME_DIR/bin/skb" "$BIN_DIR"
+printf '  Entry skill: ss\n'
+printf '  Reopen your Agent or start a new session to activate.\n'

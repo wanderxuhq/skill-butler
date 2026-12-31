@@ -4,7 +4,7 @@ description: "Maintain this skill suite when adopting an external or newly found
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [merge skill, skill merge, adopt skill, import skill, external skill, external skills, merge a skill, merge external skill, 合并 skill, 合并外部 skill, 外部 skill, 外部skill, 合并进来, 吸收 skill, 导入 skill, 整合 skill, 引入 skill]
+triggers: [merge skill, skill merge, adopt skill, import skill, external skill, external skills, merge a skill, merge external skill, merge into suite, absorb skill, bring in skill]
 modes: [propose, apply]
 ---
 
@@ -42,7 +42,7 @@ Use `clarify` in **interview** mode (design-tree frontier rounds): when several 
 
 ## 3. Propose the merge plan
 
-Use `references/proposal-template.md`. The proposal states the agreed classification, alternatives considered, target skill/mode, what to keep vs drop from upstream, trigger/mode/shared changes, files and docs to change, tests to add, and open questions. In `propose` mode, stop here. In `apply` mode, do not touch files until the user explicitly confirms the proposal (for example "按这个方案改" or "直接合并"). If the user only asks to merge without approving the classification, stop at the proposal.
+Use `references/proposal-template.md`. The proposal states the agreed classification, alternatives considered, target skill/mode, what to keep vs drop from upstream, trigger/mode/shared changes, files and docs to change, tests to add, and open questions. In `propose` mode, stop here. In `apply` mode, do not touch files until the user explicitly confirms the proposal (for example "apply this plan" or "merge it directly"). If the user only asks to merge without approving the classification, stop at the proposal.
 
 ## 4. Apply (after confirmation only)
 

@@ -269,11 +269,11 @@ mod tests {
 
     #[test]
     fn parses_flat_frontmatter() {
-        let text = "---\nname: demo\ndescription: \"Hello: world\"\ninvocation: model\ntriggers: [  a , b c , 用例 ]\nmodes: [one, two]\n---\n\n# Demo\n";
+        let text = "---\nname: demo\ndescription: \"Hello: world\"\ninvocation: model\ntriggers: [  a , b c , case ]\nmodes: [one, two]\n---\n\n# Demo\n";
         let (meta, body) = parse(text).unwrap();
         assert_eq!(meta.name, "demo");
         assert_eq!(meta.description, "Hello: world");
-        assert_eq!(meta.triggers, vec!["a", "b c", "用例"]);
+        assert_eq!(meta.triggers, vec!["a", "b c", "case"]);
         assert_eq!(meta.modes, vec!["one", "two"]);
         assert!(body.contains("# Demo"));
     }

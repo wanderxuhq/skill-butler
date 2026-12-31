@@ -4,7 +4,7 @@ description: "Route a task to the right skill(s) in this bundled suite. Use ss b
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [ss, which skill, 该用哪个 skill, 用什么 skill, 选哪个 skill, route skill]
+triggers: [ss, which skill, what skill, choose skill, route skill, skill routing]
 ---
 
 # ss

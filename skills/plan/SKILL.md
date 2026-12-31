@@ -4,7 +4,7 @@ description: "Turn a discussion, requirement, or large goal into a spec, tracer-
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [plan, spec, ticket, tickets, wayfinder, triage, 规格, 计划, 拆解, 拆任务, 排期, 分诊]
+triggers: [plan, spec, ticket, tickets, wayfinder, triage, breakdown, break into tasks, scheduling, planning]
 modes: [spec, tickets, wayfinder, triage]
 ---
 

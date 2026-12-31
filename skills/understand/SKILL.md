@@ -4,7 +4,7 @@ description: "Understand, explain, diff, or map the domain of a codebase with so
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [understand, explain, codebase, knowledge graph, onboard, onboarding, diff, impact, 理解代码, 代码库, 解释, 解释代码, 架构, 知识图谱, 影响分析]
+triggers: [understand, explain, codebase, knowledge graph, onboard, onboarding, diff, impact, explain code, understand code, architecture, impact analysis]
 modes: [graph, ask, explain, diff, domain, onboard]
 ---
 
