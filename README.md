@@ -1,30 +1,45 @@
 # skill-butler
 
-个人 Agent skill 套件：10 个核心 skill（入口 `ss`）+ Rust 开发 CLI `skb`。skill 本体全是 Markdown，不依赖 Node；版本和变更历史交给 git。
+个人 Agent skill 套件：10 个核心 skill（入口 `ss`）+ Rust 开发 CLI `skb`。skill 本体全是 Markdown；版本历史由 git 管理。
 
 ## 安装
 
-需要 `git` 和 `bash`。日常使用 `bin/skb`（Linux aarch64 预编译）即可，**不需要 Node 或 Rust**。
+需要 `bash`；`bin/skb` 是 Linux aarch64 预编译二进制（其他平台见下）。
 
 ```bash
-git clone git@github.com:wanderxuhq/skill-butler.git
-cd skill-butler
-./scripts/dev-link.sh     # 构建 dist/，软链到 ~/.agents/skills（以及存在的 ~/.claude/skills）
-bin/skb doctor            # 确认 10 个 skill 链接正常
+curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
 ```
 
-- 链接到其他 Agent 目录：`./scripts/dev-link.sh --target ~/.cursor/skills`（可重复指定）。
-- 目标里已有同名真实目录或外部软链时默认整体拒绝；确认后加 `--force`，旧目录会备份到 `<target>/.skill-butler-dev-backup/<时间戳>/`。
-- 只构建不链接：`bin/skb build`；跳过构建只链接：`./scripts/dev-link.sh --no-build`。
-- 软链是绝对路径，仓库移动后重新运行 `./scripts/dev-link.sh`。
-- 其他平台/架构用 Rust 重新编译 `skb`：
+一条命令完成：下载仓库压缩包 → 安装到 `~/.local/share/skill-butler` → 构建 `dist/` → 把 10 个 skill 软链到 `~/.agents/skills`（以及存在的 `~/.claude/skills`、`~/.cursor/skills`）→ 在 `~/.local/bin/skb` 创建 CLI 软链 → 运行 `skb doctor` 检查。
+
+常用选项：
 
 ```bash
-cargo build --release --manifest-path tools/skb/Cargo.toml
-cp tools/skb/target/release/skb bin/skb
+# 指定/追加 Agent 目录（可重复）
+curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash -s -- --target ~/.cursor/skills
+
+# 目标已有同名真实目录或外部软链：先备份再替换
+curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash -s -- --force
+
+# 已下载 install.sh 时指定安装目录/分支
+bash install.sh --home ~/apps/skill-butler --ref main
+bash install.sh --help
 ```
 
-可选长期路由偏好写在 `~/.config/skill-butler/rules.md`（一行一条，`#` 开头为注释）。
+- 默认安装目录 `~/.local/share/skill-butler`（`--home` 或 `SKILL_BUTLER_HOME`）；默认分支 `main`（`--ref` 或 `SKILL_BUTLER_REF`）。
+- `--force` 的旧目录备份到 `<target>/.skill-butler-dev-backup/<时间戳>/`；`~/.local/bin/skb` 已存在且不是本套件链接时，只有加 `--force` 才备份覆盖。
+- 重新运行同一命令即可升级；已有的同路径软链保持不变。
+- 其他平台：脚本会用 `cargo` 从 `tools/skb/` 编译 `skb`（需已安装 Rust 工具链）。
+- 可选长期路由偏好：`~/.config/skill-butler/rules.md`（一行一条，`#` 开头为注释）。
+
+在仓库里开发 skill（使用当前源码）：
+
+```bash
+./scripts/dev-link.sh     # 构建并用当前仓库 dist/ 软链到 Agent 目录
+./bin/skb doctor
+```
+
+> 安装版（`~/.local/share/skill-butler`）与仓库开发版不要同时链接到同一批 Agent 目录；切换时加 `--force` 备份旧链接。
 
 ## 使用
 
@@ -63,12 +78,14 @@ cp tools/skb/target/release/skb bin/skb
 
 ## 开发
 
+仓库内用 `./bin/skb`（安装版直接用 `skb`）：
+
 ```bash
-bin/skb new my-skill --description "..." --trigger "my skill"    # 新建 skill（不生成 version）
-bin/skb lint                                                      # 校验结构、引用、别名/trigger 冲突
-bin/skb build                                                     # 生成 dist/ 和 catalog
-bin/skb doctor                                                    # 检查 dist 与 Agent 目录软链
-./scripts/dev-link.sh                                             # 新增/删除 skill 后同步软链
+./bin/skb new my-skill --description "..." --trigger "my skill"    # 新建 skill
+./bin/skb lint                                                      # 校验结构、引用、别名/trigger 冲突
+./bin/skb build                                                     # 生成 dist/ 和 catalog
+./bin/skb doctor                                                    # 检查 dist 与 Agent 目录软链
+./scripts/dev-link.sh                                               # 新增/删除 skill 后同步软链
 ```
 
 | 命令 | 说明 |
@@ -81,14 +98,14 @@ bin/skb doctor                                                    # 检查 dist 
 
 全局参数：`--root <dir>`、`-h/--help`、`-V/--version`；退出码 `0` 成功、`1` 校验/构建/体检失败、`2` 用法错误。
 
-- **改已有 skill**：编辑 `skills/` 或 `shared/` → `bin/skb lint && bin/skb build`（已链接的软链指向 `dist/`，无需重链）。`skb build` 会递归把被引用的 `shared/` 文件复制到 `dist/skills/<name>/references/shared/`。
+- **改已有 skill**：编辑 `skills/` 或 `shared/` → `./bin/skb lint && ./bin/skb build`（软链指向 `dist/`，改完直接生效）。`skb build` 会递归把被引用的 `shared/` 文件复制到 `dist/skills/<name>/references/shared/`。
 - **换平台/改 `skb` 本身**：源码在 `tools/skb/`，无第三方依赖；`cargo test --manifest-path tools/skb/Cargo.toml` 后重新编译并替换 `bin/skb`。
-- **唯一手写真源**是 `skills/` 和 `shared/`；`dist/` 与 `dist/skills/ss/references/catalog.md` 由 `bin/skb build` 生成，不要手改。
-- **吸收外部 skill**：先 `bin/skb inspect <路径>`，按 `merge` skill 的 `propose` 流程讨论分类并等你确认后再改；不做上游快照，脚本默认不引入。
+- **唯一手写真源**是 `skills/` 和 `shared/`；`dist/` 与 `dist/skills/ss/references/catalog.md` 由 `skb build` 生成，不要手改。
+- **吸收外部 skill**：先 `skb inspect <路径>`，按 `merge` skill 的 `propose` 流程讨论分类并等你确认后再改。
 
 ### Frontmatter
 
-`skills/<name>/SKILL.md` 使用严格的单行子集（不支持多行/嵌套 YAML）：
+`skills/<name>/SKILL.md` 使用单行 frontmatter 子集：
 
 ```yaml
 ---
@@ -101,12 +118,13 @@ modes: [fast, careful]         # 可选，kebab-case，正文中需出现
 ---
 ```
 
-`version` / `status` 可选，不强制；`skb new` 不生成 `version`。数组项内不支持逗号；`description` 超过 1024 字符会报错。
+`version` / `status` 可选，`skb new` 默认省略 `version`。数组项用逗号分隔；`description` 上限 1024 字符。
 
 ## 目录结构
 
 ```text
 skill-butler/
+├── install.sh              # 一键安装脚本（curl | bash）
 ├── bin/skb                 # 预编译 Rust CLI（Linux aarch64）
 ├── tools/skb/              # Rust 源码 + cargo 测试
 ├── skills/                 # 10 个 skill 源文件（唯一手写真源）
@@ -120,8 +138,7 @@ skill-butler/
 ## 说明与边界
 
 - `bin/skb` 当前是 Linux aarch64 二进制；其他平台按上面的 cargo 命令重新编译。
-- `skb lint` 只做静态校验（结构、引用、精确冲突），不判断 skill 质量，也不做模型路由评测。
+- `skb lint` 做静态校验（结构、引用、精确冲突）；skill 质量和真实路由需要在会话中验证。
 - `merge` 的“先讨论分类、确认后 apply”依赖执行模型遵守 skill 指令，校验工具不能强制对话流程。
-- `docs` 的自动检查（示例编译、导出覆盖、链接/redirect）依赖项目自己的 docs 工具链，skill 不打包脚本。
+- `docs` 的自动检查（示例编译、导出覆盖、链接/redirect）使用项目自己的文档工具链。
 - `understand` 是 prompt-only 轻量实现，不包含上游 JS/Python 图谱引擎、Figma API 或云端发布。
-- 仓库不再包含旧版 11 项目安装器/旧 Node 运行时；历史版本可在 git 历史中查看。
