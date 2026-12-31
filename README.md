@@ -164,10 +164,21 @@ printf 'opencode\n4\nskill-butler\nn\n\n' | ./install.sh -i
 
 ```text
 skill-butler/
-├── install.sh                       # 一键安装入口
+├── install.sh                       # 一键安装入口（11 个上游项目 + 旧版扫描式路由）
 ├── manifest.tsv                     # 11 项清单：id / 排名 / 类型 / 分类 / 仓库 / 安装函数
 ├── README.md                        # 本文件
+├── skills/                          # 自有 skill 套件唯一手写真源（9 个核心 skill）
+│   ├── skill-butler/SKILL.md        # 唯一路由入口（catalog 由 build 生成）
+│   ├── coding-baseline/ clarify/ plan/ implement/
+│   ├── tdd/ diagnose/ review/ understand/
+├── shared/                          # 跨 skill 共用的规则真源（编码基线 / review 标准 / 深模块 / 领域建模）
+├── vendor/                          # 被合并上游 skill 的原文快照，只读参考（manifest.tsv 记录来源）
+├── tests/                           # routes.tsv 路由回归 + build/dev-link 测试
+├── dist/                            # build 产物（自包含技能目录 + 生成的 catalog；已忽略）
 ├── scripts/
+│   ├── validate-skills.mjs          # frontmatter / 重名 / trigger 冲突 / 引用路径 / routes 校验
+│   ├── build.mjs                    # skills/ + shared/ → dist/
+│   ├── dev-link.sh                  # 开发模式：build 后软链 dist 技能到 Agent 目录
 │   └── install-ecc-opencode.sh      # 项目级安装 ECC 的 OpenCode 适配
 ├── lib/
 │   ├── common.sh                    # Agent 探测、环境检查、uv 安装、项目根识别、skills CLI 封装
@@ -197,6 +208,40 @@ skill-butler/
 ```
 
 > 安装日志写入 `~/.local/state/skill-butler/`，不再往仓库目录里的 `logs/` 写文件；缓存统一放在仓库的 `.cache/`（已忽略），不会进入 git。
+
+## 自有 skill 套件（整合版）
+
+把上游 59 个技能按工作阶段收敛成 9 个核心 skill（含路由），源文件在 `skills/`，跨 skill 共用规则在 `shared/`。上游原文只作参考放在 `vendor/`（不参与构建/安装）。
+
+| skill | 模式 | 合并自（旧名作为 `aliases` 保留在 catalog 里） |
+|---|---|---|
+| `skill-butler` | 唯一路由入口 | 原 skill-butler；不再使用 `ask-matt` |
+| `coding-baseline` | lite / full / ultra / off | `ponytail`、`karpathy-guidelines` |
+| `clarify` | interview / docs / workflow | `grilling`、`grill-me`、`grill-with-docs`、`loop-me` |
+| `plan` | spec / tickets / wayfinder / triage | `to-spec`、`to-tickets`、`wayfinder`、`triage` |
+| `implement` | task / spec | `implement`、`implement-spec` |
+| `tdd` | — | `tdd` |
+| `diagnose` | — | `diagnosing-bugs` |
+| `review` | change / senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`；`codebase-design`/`domain-modeling` 词汇并入 `shared/` |
+| `understand` | graph / ask / explain / diff / domain / onboard / dashboard | 10 个 `understand-*`；figma / knowledge / publish 为可选模式 |
+
+未进入这套核心集的上游 skill（archify、handoff、docs/写作、setup/脚本类等）仍保留在旧安装链路里，但不再进入自有 catalog；需要时可再加回。
+
+### 维护流程（改 skill 后）
+
+```bash
+node scripts/validate-skills.mjs      # 静态校验：frontmatter、引用文件、别名/trigger 冲突、routes.tsv 目标
+node scripts/build.mjs                # 生成 dist/：自包含技能 + skill-butler/references/catalog.md
+node --test tests/*.test.mjs          # 路由回归（31 条任务）+ build/dev-link 测试
+./scripts/dev-link.sh                 # 可选：把 dist 技能软链到 Agent 目录，改完重跑 build 即生效
+```
+
+- **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`skill-butler/references/catalog.md` 都由 `build.mjs` 生成，不手改。
+- **模式不拆 skill**：新增模式写进对应 skill 的 `references/`，并在 `SKILL.md` 的 `modes` 里登记；跨 skill 共用的规则放 `shared/`，正文用 `references/shared/<file>` 引用，build 会把它复制进每个引用它的技能目录。
+- **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`tests/routes.tsv` 里加一条旧名触发用例防回归。
+- **`vendor/`** 只做上游原文对照；升级上游时另开提交更新快照和 `vendor/manifest.tsv`，不要把上游文件直接塞进 `skills/`。
+- **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换。
+- **与旧版运行时的冲突**：旧版 `skill-butler` 运行时（`~/.local/share/skill-butler/`）的启动刷新会把扫描到旧 catalog 写回 `~/.agents/skills/skill-butler/references/catalog.md`。在正式切换到自有套件前，先卸掉旧运行时（`./install.sh --uninstall`，会保留上游已装技能；或至少移除 OpenCode 插件等刷新钩子），再执行 `dev-link.sh --force`；`install.sh` 目前尚未改成直接安装 `dist/`。
 
 ## 包含的 11 个项目
 
@@ -435,11 +480,16 @@ bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/p
 ## 开发与自测
 
 ```bash
-# 语法检查（需要 Node.js）
-for f in router/scripts/*.mjs; do node --check "$f"; done
-bash -n install.sh lib/*.sh scripts/install-ecc-opencode.sh router/scripts/agent-install.sh
+# 自有 skill 套件：静态校验 + 构建 + 路由/构建测试
+node scripts/validate-skills.mjs
+node scripts/build.mjs
+node --test tests/*.test.mjs
 
-# 离线自测：全部在临时目录里跑，不联网、不碰真实 HOME
+# 语法检查（需要 Node.js）
+for f in router/scripts/*.mjs scripts/*.mjs; do node --check "$f"; done
+bash -n install.sh lib/*.sh scripts/install-ecc-opencode.sh scripts/dev-link.sh router/scripts/agent-install.sh
+
+# 旧安装链路离线自测：全部在临时目录里跑，不联网、不碰真实 HOME
 node router/scripts/selftest.mjs
 # => selftest ok: 82 checks
 ```
