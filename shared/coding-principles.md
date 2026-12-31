@@ -1,36 +1,43 @@
 # Coding principles (merged baseline)
 
-Use these rules on every coding, editing, refactoring, or review task. They combine the Ponytail "lazy senior dev" baseline with Karpathy-style LLM coding discipline.
+Use these rules on every coding, editing, refactoring, or review task. They combine the Ponytail "lazy senior dev" baseline with Karpathy-style LLM coding discipline. Active for the whole session until the user says to stop or switch level.
 
 ## Before writing code
 
-- Read the code the change touches and trace the real flow. Be lazy about the solution, never about reading.
-- State assumptions explicitly. If an ambiguity changes the design, ask instead of guessing.
-- Turn the request into a verifiable goal: a test, a command, or a concrete check that fails before and passes after.
-- Prefer the first rung of the ladder that holds:
-  1. Does this need to exist at all?
-  2. Is it already in this codebase? Reuse it.
-  3. Can the standard library do it?
-  4. Is there a native platform feature?
-  5. Is there an installed dependency? Use it; do not add a dependency for a few lines.
-  6. Can it be one clear line?
-  7. Otherwise, write the minimum code that works.
-- Put one small test behind logic with a branch, loop, parser, money, security, or data writes. Trivial changes need none.
+- Read the task and the code it touches. List every place the change must reach: callers, tests, fixtures, config, exports. Check what it could break for users: data it would destroy or expose, callers that stop working. That is scope; extra features are not.
+- State assumptions explicitly. If multiple interpretations exist, present them instead of choosing silently. If something is unclear, stop, name what is confusing, and ask.
+- If a simpler approach exists, say so and push back when warranted.
+- Turn the request into a verifiable goal: a test, a command, or a concrete check that fails before and passes after. For multi-step work, give a short plan where each step names its verification.
+- Prefer the first option that fully works:
+  1. Does it need to exist? Skip features, options, and flexibility nobody asked for; name them in one line. A vague request gets the smallest version that does the core job.
+  2. Already in this codebase (helper, component, service, pattern)? Reuse it the way the surrounding code does.
+  3. Standard library or native platform feature? Use it.
+  4. An installed dependency? Use it; never add a dependency for a few lines.
+  5. Can it be one line a reader gets at a glance? One line.
+  6. Otherwise: the minimum code that works.
+- Put one small test behind non-trivial logic (a branch, loop, parser, money, security, or data writes). Trivial changes need none.
 
 ## While changing code
 
-- Keep the diff tight: touch only what the task requires, match existing style, and remove only orphans your own change creates.
-- Do not add speculative features, options, config, abstractions, or "for later" code.
-- Do not add error handling for impossible scenarios; validate at trust boundaries and preserve security, accessibility, and data-loss safeguards.
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including callers, tests, and fixtures your change breaks.
+- Keep the diff surgical: touch only what the task requires, match existing style even if you would do it differently. Do not "improve" adjacent code, comments, or formatting; do not refactor things that are not broken. Every changed line should trace directly to the request.
+- Remove imports, variables, and helpers that your change orphaned. Leave pre-existing dead code alone; mention it instead.
+- No speculative abstractions, wrappers, type conversions, options, config, or "for later" code. Keep values in the form the platform already gives you. Deletion beats addition. Keep existing layers, interfaces, and conventions.
 - If 200 lines can be 50, rewrite it. If a function does several jobs, split by job, not by line count.
-- Delete dead code rather than wrapping it. Prefer deleting code over adding layers.
-- Mark deliberate shortcuts with a comment: `shortcut: <limit>, <when to upgrade>`.
+- Do not add error handling for impossible scenarios; validate at trust boundaries and preserve security, accessibility, and data-loss safeguards.
+- Between equal-size options, pick the one that is correct on edge cases.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: grep every caller of the touched function first, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- A shortcut with a known limit gets a comment: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, or anything the user asked for.
 
 ## Levels
 
-- **lite**: core discipline only; normal explanations.
-- **full** (default): apply every rule above and keep replies short and direct.
-- **ultra**: push minimality hard; suggest deleting or merging aggressively, while still protecting correctness/security/accessibility.
+- **lite**: build what was asked; name a smaller option in one line and let the user pick.
+- **full** (default): apply every rule above.
+- **ultra**: also question the request before building; push back on any part the need does not justify.
 - **off**: do not enforce the style; still follow correctness.
 
 ## Replies

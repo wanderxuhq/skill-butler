@@ -10,9 +10,9 @@ triage these incoming issues	plan
 implement the login feature	implement
 实现这个功能并补测试	implement
 use implement-spec to ship the whole spec	implement
-按 TDD 先写测试再实现	tdd
-red-green-refactor this behaviour change	tdd
-write a test first for this bug	tdd
+按 TDD 先写测试再实现	implement
+red-green-refactor this behaviour change	implement
+write a test first for this bug	implement
 这个接口报错 500，帮我排查一下	diagnose
 debug the crash in the worker	diagnose
 diagnose this performance regression	diagnose
@@ -34,3 +34,4 @@ keep the diff minimal, yagni	coding-baseline
 merge this new external skill into my suite	merge
 把新发现的外部 skill 吸收进来，别重复	merge
 adopt skill from another repo	merge
+用 tdd 写这个功能	implement

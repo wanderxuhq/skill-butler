@@ -170,8 +170,8 @@ skill-butler/
 ├── skills/                          # 自有 skill 套件唯一手写真源（9 个核心 skill）
 │   ├── skill-butler/SKILL.md        # 唯一路由入口（catalog 由 build 生成）
 │   ├── coding-baseline/ clarify/ plan/ implement/
-│   ├── tdd/ diagnose/ review/ understand/ merge/
-├── shared/                          # 跨 skill 共用的规则真源（编码基线 / review 标准 / 深模块 / 领域建模）
+│   ├── diagnose/ review/ understand/ merge/
+├── shared/                          # 跨 skill 共用的规则真源（编码基线 / 测试 / review 标准 / 深模块 / 领域建模）
 ├── tests/                           # routes.tsv 路由回归 + build/dev-link 测试
 ├── dist/                            # build 产物（自包含技能目录 + 生成的 catalog；已忽略）
 ├── scripts/
@@ -210,19 +210,18 @@ skill-butler/
 
 ## 自有 skill 套件（整合版）
 
-把上游 59 个技能按工作阶段收敛成 10 个核心 skill（8 个业务 + `skill-butler` + 维护用 `merge`），源文件在 `skills/`，跨 skill 共用规则在 `shared/`。上游原文不做快照，版本变化交给 git；需要时可从 Git 历史或上游仓库回溯。
+把上游 59 个技能按工作阶段收敛成 9 个核心 skill（7 个业务 + `skill-butler` + 维护用 `merge`），源文件在 `skills/`，跨 skill 共用规则在 `shared/`。`tdd` 并入 `implement` 的 `test-first` 模式，原 `tdd` 名称保留为 alias。上游原文不做快照，版本变化交给 git；需要时可从 Git 历史或上游仓库回溯。
 
 | skill | 模式 | 合并自（旧名作为 `aliases` 保留在 catalog 里） |
 |---|---|---|
 | `skill-butler` | 唯一路由入口 | 原 skill-butler；不再使用 `ask-matt` |
 | `coding-baseline` | lite / full / ultra / off | `ponytail`、`karpathy-guidelines` |
-| `clarify` | interview / docs / workflow | `grilling`、`grill-me`、`grill-with-docs`、`loop-me` |
-| `plan` | spec / tickets / wayfinder / triage | `to-spec`、`to-tickets`、`wayfinder`、`triage` |
-| `implement` | task / spec | `implement`、`implement-spec` |
-| `tdd` | — | `tdd` |
-| `diagnose` | — | `diagnosing-bugs` |
-| `review` | change / senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`；`codebase-design`/`domain-modeling` 词汇并入 `shared/` |
-| `understand` | graph / ask / explain / diff / domain / onboard / dashboard | 10 个 `understand-*`；figma / knowledge / publish 为可选模式 |
+| `clarify` | interview / docs / workflow | `grilling`（design-tree + frontier 整轮提问）、`grill-me`、`grill-with-docs`（+ domain-modeling）、`loop-me`（+ workflow 词汇） |
+| `plan` | spec / tickets / wayfinder / triage | `to-spec`、`to-tickets`、`wayfinder`、`triage`（含状态机与 agent brief） |
+| `implement` | task / spec / test-first（alias `tdd`） | `implement`、`implement-spec`、`tdd`（测试规则在 `shared/testing.md`） |
+| `diagnose` | — | `diagnosing-bugs`（含 feedback loop / 假设 / 清理） |
+| `review` | change / senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`；`codebase-design`/`domain-modeling` 并入 `shared/`，架构报告改用 Markdown |
+| `understand` | graph / ask / explain / diff / domain / onboard | 轻量 prompt-only；dashboard/figma/knowledge/publish 因依赖脚本/API/云端已剔除 |
 | `merge` | propose / apply（维护流程） | 无上游；只读检查外部 skill 后用 `clarify` 和用户讨论分类（重复 / 扩展现有 / mode / shared / 新 skill / 仅参考），用户确认后才改动并 `review`，见 `skills/merge/SKILL.md` |
 
 未进入这套核心集的上游 skill（archify、handoff、docs/写作、setup/脚本类等）仍保留在旧安装链路里，但不再进入自有 catalog；需要时可再加回。
@@ -232,7 +231,7 @@ skill-butler/
 ```bash
 node scripts/validate-skills.mjs      # 静态校验：frontmatter、引用文件、别名/trigger 冲突、routes.tsv 目标
 node scripts/build.mjs                # 生成 dist/：自包含技能 + skill-butler/references/catalog.md
-node --test tests/*.test.mjs          # 路由回归（35 条任务）+ build/dev-link 测试
+node --test tests/*.test.mjs          # 路由回归（36 条任务）+ build/dev-link 测试
 ./scripts/dev-link.sh                 # 可选：把 dist 技能软链到 Agent 目录，改完重跑 build 即生效
 ```
 
@@ -240,7 +239,7 @@ node --test tests/*.test.mjs          # 路由回归（35 条任务）+ build/de
 - **模式不拆 skill**：新增模式写进对应 skill 的 `references/`，并在 `SKILL.md` 的 `modes` 里登记；跨 skill 共用的规则放 `shared/`，正文用 `references/shared/<file>` 引用，build 会把它复制进每个引用它的技能目录。
 - **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`tests/routes.tsv` 里加一条旧名触发用例防回归。
 - **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，再用 `clarify` 和用户讨论分类（重复 / 扩展现有 / mode / shared / 新 skill / 仅参考），确认方案后才改 `skills/`、`shared/` 和 `tests/routes.tsv`，改完跑 validate/build/test 并用 `review` 自查；不做上游快照（git 管版本），不自动提交或推送。
-- **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换。
+- **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换；重跑时会移除指向 `dist/` 但已不存在的旧软链（例如删掉的 skill）。
 - **与旧版运行时的冲突**：旧版 `skill-butler` 运行时（`~/.local/share/skill-butler/`）的启动刷新会把扫描到旧 catalog 写回 `~/.agents/skills/skill-butler/references/catalog.md`。在正式切换到自有套件前，先卸掉旧运行时（`./install.sh --uninstall`，会保留上游已装技能；或至少移除 OpenCode 插件等刷新钩子），再执行 `dev-link.sh --force`；`install.sh` 目前尚未改成直接安装 `dist/`。
 
 ## 包含的 11 个项目

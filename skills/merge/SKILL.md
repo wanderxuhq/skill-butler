@@ -12,7 +12,7 @@ modes: [propose, apply]
 
 Keep the suite one coherent set. Never install an absorbed skill alongside the suite or add a second overlapping skill. Work in two modes: **propose** (default, read-only) and **apply** (only after the user confirms the proposal).
 
-You are part of this suite, so reuse its skills instead of reinventing them: `clarify` for the classification discussion, `plan` when the change spans several skills, `tdd` when a script is truly needed, and `review` (change mode) on the diff before finishing. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
+You are part of this suite, so reuse its skills instead of reinventing them: `clarify` for the classification discussion, `plan` when the change spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the diff before finishing. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
 Run from the `skill-butler` repository root (contains `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo via `readlink -f <skill path>` — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
@@ -49,7 +49,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 - Keep upstream names users know as `aliases`.
 - Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents.
 - No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
-- Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `tdd`). Never execute upstream scripts while merging.
+- Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
 - Don't hand-edit generated files (`dist/`, `dist/skills/skill-butler/references/catalog.md`).
 
 ## 5. Verify and review

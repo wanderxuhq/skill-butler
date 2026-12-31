@@ -21,12 +21,18 @@ test("build produces self-contained skills and a complete catalog", () => {
   assert.equal(res.status, 0, res.stderr);
 
   const skillDirs = fs.readdirSync(DIST, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-  assert.equal(skillDirs.length, 10);
+  assert.equal(skillDirs.length, 9);
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? walk(p) : [p];
+  });
   for (const name of skillDirs) {
     const dir = path.join(DIST, name);
-    const body = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
-    for (const ref of new Set((body.match(SHARED_REF_RE) || []).map((r) => r.replace(/[.,;:)]+$/, "")))) {
-      assert.ok(fs.existsSync(path.join(dir, ref)), `${name}: missing ${ref} in dist`);
+    for (const file of walk(dir).filter((f) => f.endsWith(".md"))) {
+      const text = fs.readFileSync(file, "utf8");
+      for (const ref of new Set((text.match(SHARED_REF_RE) || []).map((r) => r.replace(/[.,;:)]+$/, "")))) {
+        assert.ok(fs.existsSync(path.join(dir, ref)), `${name}: missing ${ref} referenced by ${path.relative(dir, file)}`);
+      }
     }
   }
 
@@ -54,6 +60,13 @@ test("dev-link links dist skills, refuses conflicts, backs up with --force", () 
       assert.ok(fs.lstatSync(link).isSymbolicLink(), `${name} should be a symlink`);
       assert.equal(fs.realpathSync(link), fs.realpathSync(path.join(DIST, name)));
     }
+
+    // 旧 skill 被删除后，重新 dev-link 应清掉自己留下的失效软链
+    const stale = path.join(target, "removed-skill");
+    fs.symlinkSync(path.join(DIST, "removed-skill"), stale);
+    res = run("bash", [DEV_LINK, "--no-build", "--target", target], { env });
+    assert.equal(res.status, 0, res.stderr);
+    assert.throws(() => fs.lstatSync(stale), /ENOENT/);
 
     // 真实目录冲突：不带 --force 整体拒绝且不改动现有链接
     fs.unlinkSync(path.join(target, "review"));

@@ -114,6 +114,22 @@ for target in "${TARGETS[@]}"; do
     linked=$((linked + 1))
     target_linked=$((target_linked + 1))
   done
+  stale=0
+  for link in "$target"/*; do
+    [ -L "$link" ] || continue
+    name="$(basename "$link")"
+    if [ -d "$DIST_SKILLS/$name" ]; then continue; fi
+    raw="$(readlink "$link" 2>/dev/null || true)"
+    case "$raw" in
+      "$PACK_DIR"/dist/skills/*)
+        rm -f -- "$link"
+        stale=$((stale + 1))
+        ;;
+    esac
+  done
+  if [ "$stale" -gt 0 ]; then
+    printf '已移除 %s 个失效软链 -> %s\n' "$stale" "$target"
+  fi
   printf '已链接 %s 个 skill -> %s\n' "$target_linked" "$target"
 done
 

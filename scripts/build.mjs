@@ -34,6 +34,21 @@ function renderCatalog(skills) {
   return { text: lines.join("\n"), count: routable.length };
 }
 
+function copySharedRefs(text, dest, seen) {
+  const refs = new Set((text.match(SHARED_REF_RE) || []).map((r) => r.replace(/[.,;:)]+$/, "")));
+  for (const ref of refs) {
+    if (seen.has(ref)) continue;
+    seen.add(ref);
+    const src = path.join(SHARED_DIR, ref.slice("references/shared/".length));
+    if (!fs.existsSync(src)) throw new Error(`missing shared file ${src}`);
+    const out = path.join(dest, ref);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.copyFileSync(src, out);
+    // shared 文件之间也可能互相引用，递归复制保持 dist 自包含
+    copySharedRefs(fs.readFileSync(src, "utf8"), dest, seen);
+  }
+}
+
 export function build() {
   const result = validateSkills({ silent: true });
   if (!result.ok) {
@@ -47,16 +62,8 @@ export function build() {
   for (const skill of result.skills) {
     const dest = path.join(DIST_SKILLS, skill.dir);
     fs.cpSync(skill.skillDir, dest, { recursive: true });
-
-    // 复制该技能正文引用到的 shared 文件，保证 dist 里每个技能目录自包含
-    const refs = new Set((skill.body.match(SHARED_REF_RE) || []).map((r) => r.replace(/[.,;:)]+$/, "")));
-    for (const ref of refs) {
-      const src = path.join(SHARED_DIR, ref.slice("references/shared/".length));
-      if (!fs.existsSync(src)) throw new Error(`${skill.dir}: missing shared file ${src}`);
-      const out = path.join(dest, ref);
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.copyFileSync(src, out);
-    }
+    // 复制该技能正文引用到的 shared 文件及其传递引用，保证 dist 里每个技能目录自包含
+    copySharedRefs(skill.body, dest, new Set());
   }
 
   const catalog = renderCatalog(result.skills);

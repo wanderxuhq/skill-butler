@@ -1,26 +1,27 @@
 ---
 name: implement
-description: "Implement a task or a whole spec in code with tests and verification. Modes: task (single described task) and spec (work through a spec and its tickets)."
-version: 1.0.0
+description: "Implement a task, a ticket, or a whole spec in code with test-first verification. Modes: task (default), spec (task graph and tickets), test-first (red-green TDD loop; alias tdd)."
+version: 2.0.0
 status: stable
 invocation: model
-triggers: [implement, implementation, build feature, code this, 实现, 写代码, 开发功能, 改代码, 编码]
-aliases: [implement-spec]
-modes: [task, spec]
+triggers: [implement, implementation, build feature, code this, 实现, 写代码, 开发功能, 改代码, 编码, tdd, test first, red-green-refactor, 测试驱动, 先写测试, 单元测试, 集成测试]
+aliases: [implement-spec, tdd]
+modes: [task, spec, test-first]
 ---
 
 # implement
 
-Implement the requested work. Follow `references/shared/coding-principles.md` and use `tdd` for behaviour changes. Reply in the user's language.
+Implement the requested work. Follow `references/shared/coding-principles.md`; the testing rules and red-green loop live in `references/shared/testing.md`. Reply in the user's language.
 
 ## Modes
 
-- **task** (default): implement one described task. Inspect the relevant code first, ask only blocking questions, make the smallest change that fully works, add/keep tests, run the relevant checks, and review the diff before finishing.
-- **spec**: read the spec and its tickets. Work ready tickets in dependency order; when independent tickets are parallelizable and subagents are available, delegate them, then integrate and verify. Do not silently change the spec; report mismatches or update it only when asked.
+- **task** (default): implement one described task or ticket. If the user passes a ticket/spec reference, fetch it and state its title before starting; if the reference is ambiguous, ask. Inspect the relevant code, ask only blocking questions. Before changing behaviour, work test-first (below). Run typechecking and focused tests regularly, and the full suite once at the end. Review your diff before finishing (`review` senior or change mode). Do not commit or push unless the user asks.
+- **spec**: read the spec and its tickets as a task graph. Work the **frontier**: ready tickets whose blockers are done, in dependency order. When subagents and worktrees are available, delegate each ticket to a fresh implementer subagent on its own branch based on an integration branch (test-first); share context by pointers to the spec, tickets, and notes saved outside the repo; merge completed work to the integration branch and start newly unblocked tickets. At the end run `review` (change mode) on the integration branch, fix real findings, clean up worktrees, and report the branch. Do not silently change the spec; report mismatches or update it only when asked.
+- **test-first** (alias `tdd`): run the red → green loop from `references/shared/testing.md`. Confirm the public seams under test with the user before writing tests. Red: write one small failing test, run it, watch it fail for the right reason. Green: write the minimum code that passes it. One vertical slice at a time; refactoring belongs to the review stage, not this loop. Do not weaken assertions to make a test pass.
 
 ## Completion
 
 - The requested behaviour is implemented with the smallest reasonable diff.
 - Relevant tests and checks have run, or the blocker is stated clearly.
 - Report: what changed, what was verified, what was skipped or not checked, and any risk.
-- Do not commit or push unless asked.
+- Do not commit or push unless the user asks.

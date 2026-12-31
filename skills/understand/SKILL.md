@@ -1,31 +1,32 @@
 ---
 name: understand
-description: "Understand, explain, or diff a codebase with evidence. Modes: graph (build/update knowledge graph), ask, explain, diff, domain, onboard, dashboard; optional figma, knowledge, publish. Use before changing unfamiliar code or analyzing impact."
-version: 1.0.0
+description: "Understand, explain, diff, or map the domain of a codebase with source evidence. Modes: graph (build/update knowledge graph), ask, explain, diff, domain, onboard. Prompt-only: no scripts, APIs, or cloud calls."
+version: 2.0.0
 status: stable
 invocation: model
 triggers: [understand, explain, codebase, knowledge graph, onboard, onboarding, diff, impact, 理解代码, 代码库, 解释, 解释代码, 架构, 知识图谱, 影响分析]
-aliases: [understand-chat, understand-dashboard, understand-diff, understand-domain, understand-explain, understand-figma, understand-knowledge, understand-onboard, understand-publish]
-modes: [graph, ask, explain, diff, domain, onboard, dashboard]
+aliases: [understand-chat, understand-explain, understand-diff, understand-domain, understand-onboard]
+modes: [graph, ask, explain, diff, domain, onboard]
 ---
 
 # understand
 
-Build and use a source-grounded knowledge graph of the codebase. Detailed mode instructions are in `references/modes.md`.
+Build and use a source-grounded knowledge graph of the codebase, or answer directly from source when no graph exists. Follow the detailed instructions for each mode in `references/modes.md`.
+
+Use only the file, search, and shell tools available in the current environment. Do not introduce scripts, external APIs, or cloud calls for this skill. Never invent architecture from names alone.
 
 ## Modes
 
-- **graph** (default): analyze the codebase and write/update `.ua/knowledge-graph.json` plus a short human summary; include entry points, components, dependencies, call relationships, and source references. Re-run incrementally on changed files.
-- **ask**: answer questions about the codebase using the graph first, then cite source files/lines.
-- **explain**: deep-dive a file, function, module, flow, or design component with source references.
+- **graph** (default): analyze the codebase and write/update a knowledge graph JSON (`knowledge-graph.json`) plus a short human summary. Include entry points, components, files, symbols, dependencies (imports, calls, routes, jobs), and source references.
+- **ask**: answer a question about the codebase using the graph first, then verify in source and cite file/line evidence.
+- **explain**: deep-dive a file, function, module, flow, or design component: purpose, layer, internal parts, incoming/outgoing relationships, inputs/outputs, design decisions.
 - **diff**: analyze git diff / PR changes for affected components, behavior changes, and risks.
-- **domain**: extract business domains, flows, rules, and terms with evidence.
-- **onboard**: generate a new-joiner guide with key paths and reading order.
-- **dashboard**: generate/open a local HTML dashboard from the graph if tooling exists; otherwise summarize the graph in Markdown.
+- **domain**: extract business domains, flows, steps, rules, and terms with evidence; note inconsistencies.
+- **onboard**: generate a new-joiner guide with key paths, architecture, concepts, guided tour, and reading order.
 
 ## Rules
 
-- Prefer evidence from files and line references; never invent architecture from names alone.
-- If a graph is missing or stale, build/update it before answering graph-dependent questions.
+- Evidence first: cite files and line ranges; distinguish what the graph/source proves from speculation. Re-check stored line numbers against current source and refresh stale graph parts before answering graph-dependent questions.
+- If the graph is missing, inspect directly or build it first. If a query target is ambiguous, list the candidates and ask.
 - Do not modify application code unless the user separately asks for implementation.
-- For optional modes (`figma`, `knowledge`, `publish`) read `references/modes.md` first.
+- Do not upload or publish code, graphs, or secrets anywhere.
