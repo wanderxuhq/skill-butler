@@ -4,7 +4,7 @@ description: "Write, restructure, or verify documentation for people and agents 
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [docs, documentation, readme, write docs, update docs, write documentation, write readme, docs site, agents.md, claude.md, skill docs]
+triggers: [docs, documentation, readme, write docs, update docs, write documentation, write readme, docs site, agents.md, claude.md, skill docs, 写文档, 更新文档, 整理文档, 文档, 文档站, 写 readme, 写readme, skill 文档]
 ---
 
 # docs

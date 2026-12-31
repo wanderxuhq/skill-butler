@@ -4,7 +4,7 @@ description: "Implement a task, a ticket, or a whole spec in code with test-firs
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [implement, implementation, build feature, code this, write code, feature development, modify code, coding, tdd, test first, red-green-refactor, test-driven development, write tests first, unit tests, integration tests]
+triggers: [implement, implementation, build feature, code this, write code, feature development, modify code, coding, tdd, test first, red-green-refactor, test-driven development, write tests first, unit tests, integration tests, 实现, 写代码, 开发功能, 改代码, 编码, 测试驱动, 先写测试, 单元测试, 集成测试]
 modes: [task, spec, test-first]
 ---
 

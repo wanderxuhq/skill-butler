@@ -4,7 +4,7 @@ description: "Clarify a plan, design, requirement, or workflow by interviewing t
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [clarify, requirement, requirements, grill, interview, questioning, ask questions, clarify requirement]
+triggers: [clarify, requirement, requirements, grill, interview, questioning, ask questions, clarify requirement, 澄清, 需求, 提问, 追问, 问清楚]
 modes: [interview, docs, workflow]
 ---
 

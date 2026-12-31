@@ -4,7 +4,7 @@ description: "Review code, a change, a whole repo, or architecture. Modes: chang
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [review, code review, audit, inspect code, code audit, architecture improvement, critique]
+triggers: [review, code review, audit, inspect code, code audit, architecture improvement, critique, 审查, 评审, 检查代码, 代码审查, 审计, 架构改进]
 modes: [change, senior, repo, architecture]
 ---
 
