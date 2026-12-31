@@ -97,7 +97,7 @@ TMP_DIR="$(mktemp -d)"
 STAGE=""
 trap 'rm -rf "$TMP_DIR" ${STAGE:+"$STAGE"}' EXIT
 
-if [ -n "$SCRIPT_DIR" ] && [ -d "$SCRIPT_DIR/skills" ] && [ -f "$SCRIPT_DIR/bin/skb" ] && [ -f "$SCRIPT_DIR/scripts/dev-link.sh" ]; then
+if [ -n "$SCRIPT_DIR" ] && [ -d "$SCRIPT_DIR/skills" ] && [ -d "$SCRIPT_DIR/bin" ] && [ -f "$SCRIPT_DIR/scripts/dev-link.sh" ]; then
   SRC="$SCRIPT_DIR"
   printf '使用本地源码：%s\n' "$SRC"
 else
@@ -114,7 +114,7 @@ else
   mkdir -p "$TMP_DIR/extract"
   tar -xzf "$ARCHIVE" -C "$TMP_DIR/extract" || fail "解压安装包失败"
   SRC="$(find "$TMP_DIR/extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  [ -n "$SRC" ] && [ -d "$SRC/skills" ] && [ -f "$SRC/bin/skb" ] && [ -f "$SRC/scripts/dev-link.sh" ] || fail "下载的压缩包结构不正确（缺少 skills/、bin/skb 或 scripts/dev-link.sh）"
+  [ -n "$SRC" ] && [ -d "$SRC/skills" ] && [ -d "$SRC/bin" ] && [ -f "$SRC/scripts/dev-link.sh" ] || fail "下载的压缩包结构不正确（缺少 skills/、bin/ 或 scripts/dev-link.sh）"
 fi
 
 if [ -e "$HOME_DIR" ]; then
@@ -129,9 +129,8 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/scripts" "$STAGE/tools/skb"
 cp -R "$SRC/skills" "$STAGE/skills"
 cp -R "$SRC/shared" "$STAGE/shared"
-cp "$SRC/bin/skb" "$STAGE/bin/skb"
 cp "$SRC/scripts/dev-link.sh" "$STAGE/scripts/dev-link.sh"
-chmod 755 "$STAGE/bin/skb" "$STAGE/scripts/dev-link.sh"
+chmod 755 "$STAGE/scripts/dev-link.sh"
 if [ -d "$SRC/tools/skb/src" ]; then
   cp -R "$SRC/tools/skb/src" "$STAGE/tools/skb/src"
   cp "$SRC/tools/skb/Cargo.toml" "$STAGE/tools/skb/Cargo.toml"
@@ -139,15 +138,29 @@ if [ -d "$SRC/tools/skb/src" ]; then
 fi
 [ -f "$SRC/README.md" ] && cp "$SRC/README.md" "$STAGE/README.md"
 
-if ! "$STAGE/bin/skb" --version >/dev/null 2>&1; then
-  printf '预编译的 bin/skb 在该平台无法运行，尝试用 cargo 编译……\n'
+# 自动选择当前平台可用的 skb：先找按平台命名的预编译文件，再试通用 bin/skb，最后用 cargo 编译
+os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+arch="$(uname -m)"
+case "$arch" in arm64|aarch64) arch="aarch64" ;; x86_64|amd64) arch="x86_64" ;; esac
+prebuilt=""
+for candidate in "$SRC/bin/skb-${os}-${arch}" "$SRC/bin/skb"; do
+  if [ -f "$candidate" ] && [ -x "$candidate" ] && "$candidate" --version >/dev/null 2>&1; then
+    prebuilt="$candidate"
+    break
+  fi
+done
+if [ -n "$prebuilt" ]; then
+  cp "$prebuilt" "$STAGE/bin/skb"
+  chmod 755 "$STAGE/bin/skb"
+else
+  printf '使用 cargo 编译当前平台的 skb……\n'
   if command -v cargo >/dev/null 2>&1 && [ -f "$STAGE/tools/skb/Cargo.toml" ]; then
-    cargo build --release --quiet --manifest-path "$STAGE/tools/skb/Cargo.toml" || fail "cargo 编译 skb 失败"
+    cargo build --release --quiet --manifest-path "$STAGE/tools/skb/Cargo.toml" || { rm -rf "$STAGE"; fail "cargo 编译 skb 失败"; }
     cp "$STAGE/tools/skb/target/release/skb" "$STAGE/bin/skb"
     chmod 755 "$STAGE/bin/skb"
     rm -rf "$STAGE/tools/skb/target"
   else
-    fail "预编译的 bin/skb 无法在当前平台运行，且未找到 cargo；请安装 Rust 工具链后重试"
+    fail "当前平台没有可用的预编译 skb，且未找到 cargo；请安装 Rust 工具链后重试"
   fi
 fi
 "$STAGE/bin/skb" --root "$STAGE" build || { rm -rf "$STAGE"; fail "构建 dist 失败"; }

@@ -4,7 +4,7 @@
 
 ## 安装
 
-需要 `bash`；`bin/skb` 是 Linux aarch64 预编译二进制（其他平台见下）。
+需要 `bash`；安装脚本会自动选择可用的 `skb`（必要时从 `tools/skb/` 编译）。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
@@ -29,7 +29,6 @@ bash install.sh --help
 - 默认安装目录 `~/.local/share/skill-butler`（`--home` 或 `SKILL_BUTLER_HOME`）；默认分支 `main`（`--ref` 或 `SKILL_BUTLER_REF`）。
 - `--force` 的旧目录备份到 `<target>/.skill-butler-dev-backup/<时间戳>/`；`~/.local/bin/skb` 已存在且不是本套件链接时，只有加 `--force` 才备份覆盖。
 - 重新运行同一命令即可升级；已有的同路径软链保持不变。
-- 其他平台：脚本会用 `cargo` 从 `tools/skb/` 编译 `skb`（需已安装 Rust 工具链）。
 - 可选长期路由偏好：`~/.config/skill-butler/rules.md`（一行一条，`#` 开头为注释）。
 
 在仓库里开发 skill（使用当前源码）：
@@ -125,7 +124,7 @@ modes: [fast, careful]         # 可选，kebab-case，正文中需出现
 ```text
 skill-butler/
 ├── install.sh              # 一键安装脚本（curl | bash）
-├── bin/skb                 # 预编译 Rust CLI（Linux aarch64）
+├── bin/skb                 # 预编译 Rust CLI
 ├── tools/skb/              # Rust 源码 + cargo 测试
 ├── skills/                 # 10 个 skill 源文件（唯一手写真源）
 ├── shared/                 # 跨 skill 共用规则
@@ -137,7 +136,6 @@ skill-butler/
 
 ## 说明与边界
 
-- `bin/skb` 当前是 Linux aarch64 二进制；其他平台按上面的 cargo 命令重新编译。
 - `skb lint` 做静态校验（结构、引用、精确冲突）；skill 质量和真实路由需要在会话中验证。
 - `merge` 的“先讨论分类、确认后 apply”依赖执行模型遵守 skill 指令，校验工具不能强制对话流程。
 - `docs` 的自动检查（示例编译、导出覆盖、链接/redirect）使用项目自己的文档工具链。
