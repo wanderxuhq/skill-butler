@@ -1,0 +1,43 @@
+# Merge proposal and report templates
+
+## Proposal (propose mode)
+
+````markdown
+## Merge proposal: <upstream name>
+
+- Classification: <duplicate | extend existing | mode of existing | shared rule | new skill | reference only>
+- Target: <skill> [mode]
+- Why: <one or two lines with the concrete overlap>
+
+Keep from upstream:
+- ...
+
+Drop / rewrite:
+- ...
+
+Changes:
+- Triggers: ...
+- Aliases: ...
+- Files: ...
+
+Tests to add:
+- ...
+
+Open questions / risks:
+- ...
+````
+
+Stop after the proposal and wait for the user's confirmation before applying.
+
+## Report (after apply)
+
+````markdown
+## Merged <upstream name> -> <target>
+
+- Classification: ...
+- Changed files: ...
+- Kept / dropped: ...
+- Checks: validate-skills ..., build ..., tests ...
+- Review: ...
+- Not committed / remaining follow-ups: ...
+````

@@ -1,53 +1,60 @@
 ---
 name: merge
-description: "Adopt an external or newly found skill into this suite without duplicating it. Use when the user wants to merge, absorb, or import an external skill: inspect the source, decide duplicate vs existing-skill mode vs new skill vs reference-only, then update skills/shared/vendor/tests and run the suite's checks."
-version: 1.0.0
+description: "Maintain this skill suite when adopting an external or newly found skill without duplicating it. Use when the user wants to merge, absorb, or import an external skill: inspect it, discuss the overlap and classification with the user, and only after confirmation update skills/shared/tests and run the suite's checks."
+version: 2.0.0
 status: stable
 invocation: model
 triggers: [merge skill, skill merge, adopt skill, import skill, external skill, external skills, merge a skill, merge external skill, 合并 skill, 合并外部 skill, 外部 skill, 外部skill, 合并进来, 吸收 skill, 导入 skill, 整合 skill, 引入 skill]
+modes: [propose, apply]
 ---
 
 # merge
 
-Goal: keep the suite small and non-overlapping. Do not add a new skill next to the existing set until you have shown it cannot merge into one of them.
+Keep the suite one coherent set. Never install an absorbed skill alongside the suite or add a second overlapping skill. Work in two modes: **propose** (default, read-only) and **apply** (only after the user confirms the proposal).
 
-Run this from the `skill-butler` repository root (the directory containing `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, locate that directory first (if the installed `merge` skill is a symlink into `dist/`, `readlink -f <skill path>` leads back to the repo), or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+You are part of this suite, so reuse its skills instead of reinventing them: `clarify` for the classification discussion, `plan` when the change spans several skills, `tdd` when a script is truly needed, and `review` (change mode) on the diff before finishing. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
-## 1. Read the upstream source
+Run from the `skill-butler` repository root (contains `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo via `readlink -f <skill path>` — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
-Read the whole upstream skill before deciding anything: its `SKILL.md`, every referenced file, and any scripts. Note:
+## 1. Inspect the source (read-only)
 
-- the deliverable it produces and when the user would invoke it;
-- its trigger phrases and any upstream name users may already know;
-- scripts or dependencies it requires;
-- rules that overlap with the existing suite.
+Read the whole upstream skill: `SKILL.md`, every referenced file, and any scripts. Summarize in the user's language:
 
-If the source is a URL or installed skill, locate the skill directory (commonly `~/.agents/skills/<name>/` or the repo path the user gives) and read it there.
+- deliverable and when a user would invoke it;
+- trigger phrases and the upstream name users may know;
+- inputs, steps, outputs, completion criteria;
+- scripts, dependencies, external services, or assets;
+- anything overlapping with the suite.
 
-## 2. Decide (first match wins)
+Sources may be a local directory, an installed skill (commonly `~/.agents/skills/<name>/`), or a git URL. For a URL, clone or inspect it under the repository's ignored `.cache/merge/`; never run upstream scripts or install commands during intake. Do not copy snapshots into the repo: git already tracks versions of the suite.
 
-Pick exactly one outcome and state it in one line:
+## 2. Discuss the classification with the user
 
-1. **Duplicate** — same deliverable and triggers as an existing skill. Do not add a skill. Port only concrete rules, examples, or edge cases that the existing skill is missing into that skill's `references/` or into `shared/`.
-2. **Fits an existing skill** (the common case) — add or extend a **mode** in that skill's `SKILL.md` (`modes`) and put details in its `references/`; or add a narrow shared rule. Keep the new mode's triggers disjoint from other skills.
-3. **New capability** — no existing skill produces this deliverable. Create `skills/<kebab-name>/SKILL.md`. Show one line why it cannot be a mode of an existing skill. Add it to `CATALOG_ORDER` in `scripts/build.mjs` only if order matters.
-4. **Reference only** — useful but not worth a skill/mode. Keep it under `vendor/` only; do not add it to `skills/` or the catalog.
+Classification is a conversation, not a silent decision. Compare the source against every skill in `skills/` and the rules in `shared/` across deliverable, trigger moment, process, completion criteria, and dependencies. Present:
 
-Prefer outcome 1 or 2. If two outcomes remain plausible, choose the one that adds fewer files and fewer trigger phrases.
+- the closest existing skill(s)/mode(s)/shared rule(s) and the concrete overlap;
+- the viable options from `references/classification.md` with trade-offs;
+- your recommendation and why.
 
-## 3. Write the change
+Use `clarify` (workflow/interview) for this discussion: ask focused questions, give a recommendation, and let the user choose. Do not treat "same responsibility" as automatic grounds for a merge; the user decides. Only call something `duplicate` or `mode` after they agree.
 
-- Keep `SKILL.md` short: what it does, when to use it, modes, completion. Move long examples, checklists, and templates to `references/`.
-- Use `shared/` for rules needed by more than one skill and reference the concrete file (for example `references/shared/coding-principles.md`); build copies it into each skill that references it.
-- Write `description` as truly distinct trigger branches; never reuse synonyms owned by another skill.
-- If users know the upstream name, add it to `aliases` so the catalog and `skill-butler` can still resolve it.
-- Rewrite upstream prose in the suite's concise style; do not paste essays or duplicate whole upstream files into `skills/`.
-- Snapshot the upstream files under `vendor/<project>/<upstream-name>/` (or keep them if already there) and add rows to `vendor/manifest.tsv` with the upstream repo and target skill.
-- Do not add runtime JS/Python unless the skill genuinely cannot work as prompt instructions. If a script is required, put it under `skills/<name>/scripts/`, keep it stdlib-only, and test it.
+## 3. Propose the merge plan
 
-## 4. Update tests and verify
+Use `references/proposal-template.md`. The proposal states the agreed classification, target skill/mode, what to keep vs drop from upstream, trigger/alias changes, files to change, tests to add, and open questions. In `propose` mode, stop here. In `apply` mode, do not touch files until the user explicitly confirms the proposal (for example "按这个方案改" or "直接合并"). If the user only asks to merge without approving the classification, stop at the proposal.
 
-1. Add 2–3 rows to `tests/routes.tsv` covering the new name, triggers, and aliases (both Chinese and English where relevant).
+## 4. Apply (after confirmation only)
+
+- Keep `SKILL.md` short; put details in the skill's `references/`. Use `shared/` for rules used by more than one skill (reference them via concrete files such as `references/shared/coding-principles.md`).
+- Write `description` as distinct trigger branches; never reuse synonyms owned by another skill or add generic single-word triggers. Register new modes in `modes`.
+- Keep upstream names users know as `aliases`.
+- Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents.
+- No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
+- Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `tdd`). Never execute upstream scripts while merging.
+- Don't hand-edit generated files (`dist/`, `dist/skills/skill-butler/references/catalog.md`).
+
+## 5. Verify and review
+
+1. Add route tests to `tests/routes.tsv` for the new/changed triggers and aliases (2–3 rows, Chinese and English where relevant), plus a boundary case when overlap is subtle.
 2. Run from the repo root:
 
    ```bash
@@ -56,21 +63,10 @@ Prefer outcome 1 or 2. If two outcomes remain plausible, choose the one that add
    node --test tests/*.test.mjs
    ```
 
-   Fix trigger/alias collisions in the source instead of weakening or removing tests. If a test expectation genuinely changes by design, update the row in the same change.
-3. If the change changes behavior (new mode, merged skill, new alias), update the README skill table and add a `CHANGELOG.md` entry when present.
+   Fix trigger/alias conflicts in the source; do not weaken or delete tests.
+3. Review the diff with the suite's `review` skill (change mode) and fix real findings.
+4. Update the README skill table or description when behavior changes. Do not commit or push unless the user asks.
 
-## 5. Report
+## 6. Report
 
-Reply in the user's language with:
-
-- the decision (duplicate / existing-skill mode / new skill / reference only) and why;
-- files changed (skill, shared, vendor, tests);
-- validation/test result;
-- anything deliberately not merged and why.
-
-## Don't
-
-- Don't install the upstream skill alongside this suite or add it to the catalog as a second overlapping skill.
-- Don't add generic single-word triggers (for example `merge`, `review`, `fix`) that steal prompts from other skills.
-- Don't hand-edit generated files (`dist/`, `dist/skills/skill-butler/references/catalog.md`).
-- Don't skip the route tests or leave aliases without a test row.
+Reply in the user's language with: the agreed classification and why, files changed, which upstream parts were kept or dropped, validation/test results, and review outcome. If anything was rejected or left out, say why.
