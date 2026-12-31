@@ -1,6 +1,6 @@
 # skill-butler
 
-> 个人 Agent skill 套件：把常用的工程工作流收敛成 **9 个核心 skill**，由入口路由 `ss` 统一调度；配套一个单文件 Rust CLI `skb` 负责新建、校验、构建、体检和软链。  
+> 个人 Agent skill 套件：把常用的工程工作流收敛成 **10 个核心 skill**，由入口路由 `ss` 统一调度；配套一个单文件 Rust CLI `skb` 负责新建、校验、构建、体检和软链。  
 > skill 本体全部是 Markdown，不依赖 Node 运行时。
 
 ## 目录
@@ -75,6 +75,7 @@ bin/skb doctor
 | `review` | 审查改动、仓库质量或架构深化机会 | change（默认）/ senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`、`codebase-design`、`domain-modeling` |
 | `understand` | 只读地理解/解释/分析代码库影响 | graph（默认）/ ask / explain / diff / domain / onboard | `understand-chat`、`understand-explain`、`understand-diff`、`understand-domain`、`understand-onboard` |
 | `merge` | 把外部 skill 吸收进本套件，避免重复 | propose（默认）/ apply | — |
+| `docs` | 写、重构、校验给人或 Agent 读的文档 | —（无 mode） | `writing-for-agents`、`perfect-docs` |
 
 ### ss
 
@@ -146,6 +147,14 @@ bin/skb doctor
 - **边界**：纯 prompt-only，不引脚本、外部 API 或云端发布；这是有意的轻量实现。
 - **参考**：`references/modes.md`。
 
+### docs
+
+- **何时用**：写/更新/重构/审查 README、项目文档、文档站、`AGENTS.md`、`CLAUDE.md`、skill 文档等；不区分 mode，按读者选择参考文件。
+- **流程**：先读代码/导出/命令/配置/术语表作为事实来源 → 每个事实只保留一个归属（其他地方链接）→ 写或重构 → 验证（示例可编译/来自已测代码、导出与 Reference 双向覆盖、链接锚点、redirect/alias、style review）→ 报告缺失与未验证项。
+- **参考**：
+  - 给人看的文档：`references/project-docs.md`（Quick start / Learn / Guides / Reference、one home per fact、learning graph、examples/coverage/links/redirects 检查）
+  - 给 Agent 读的文档：`references/agent-docs.md`（context pointer、两种 load、信息层级、步骤完成标准、拆分时机、leading words、pruning/no-op、正向表述）
+
 ### merge
 
 - **何时用**：发现外部好 skill，想吸收进本套件而不是并列安装第二个重叠 skill。
@@ -171,6 +180,7 @@ bin/skb doctor
 | 架构/重构评审 | `understand`（domain/explain）→ `review`（architecture）→ `plan`（spec）→ `implement` |
 | 测试先行功能 | `implement`（test-first）→ `review` |
 | 吸收外部 skill | `merge`（propose → clarify 讨论 → 确认 → apply → review） |
+| 写/整理文档 | `docs` |
 
 `ss` 每次只选 1 个主 skill + 最多 2 个后续，不会一次把所有链上的 skill 都调用。
 
@@ -224,7 +234,8 @@ skill-butler/
 │   ├── diagnose/SKILL.md        # references/feedback-loop.md
 │   ├── review/SKILL.md          # references/modes.md
 │   ├── understand/SKILL.md      # references/modes.md
-│   └── merge/SKILL.md           # references/classification.md、proposal-template.md
+│   ├── merge/SKILL.md           # references/classification.md、proposal-template.md
+│   └── docs/SKILL.md            # references/agent-docs.md、project-docs.md
 ├── shared/                      # 跨 skill 共用规则（见上）
 ├── scripts/
 │   └── dev-link.sh              # 调用 bin/skb build 并软链 dist 到 Agent 目录
@@ -442,6 +453,7 @@ cargo test --manifest-path tools/skb/Cargo.toml
 ## 已知边界与设计取舍
 
 - **纯 Markdown skill**：没有运行时插件/脚本，能力来自指令；`merge` 的“先讨论分类、确认后 apply”依赖执行模型遵守，校验工具只能检查结构/引用/冲突，不能强制对话流程。
+- **`docs` 的自动检查依赖项目已有工具链**：skill 本身不打包脚本；示例编译、导出覆盖、链接/redirect 检查需要项目自己的 docs 工具或 CI。
 - **`understand` 是轻量 prompt-only 版本**：不包含上游 Understand-Anything 的 JS/Python 图谱引擎、Figma API 或云端发布；需要完整图谱引擎可另做外部模式。
 - **lint 是静态校验**：检查结构、引用和精确冲突，不判断 skill 质量，也不验证真实模型的路由选择；`tests/routes.tsv` 已随旧工具移除。
 - **无快照**：吸收外部 skill 不把上游原文复制进仓库；版本记录完全依赖 git。
