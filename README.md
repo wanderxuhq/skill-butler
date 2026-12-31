@@ -42,7 +42,7 @@ bash install.sh --help
 
 ## 使用
 
-- 入口 skill 是 `ss`。让 Agent 用 `ss` 选 skill，或直接描述任务；每次先读 `dist/skills/ss/references/catalog.md`，再选 **1 个主 skill**，最多带 **2 个后续**。
+- 入口 skill 是 `ss`。让 Agent 用 `ss` 选 skill，或直接描述任务；每次先读 `dist/skills/ss/references/catalog.md`：选 **1 个主 skill**；需求有多个独立交付物或后续阶段时，可再带支持 skill（最多共 **3 个任务 skill**，另加 `coding-baseline` 基线），并行或按顺序执行。
 - 优先级：用户明确点名 → 项目 `AGENTS.md` / `CLAUDE.md` → `rules.md` → 任务型 skill（编码/评审任务叠加 `coding-baseline`）→ 后续流程；候选分不清时只问一个问题。
 - 可直接点名 skill 名，例如 `clarify`、`plan`、`implement`、`review`。
 - 输出语言跟随用户。
@@ -74,6 +74,7 @@ bash install.sh --help
 | 架构/重构评审 | `understand` → `review`（architecture）→ `plan` → `implement` |
 | 吸收外部 skill | `merge`（propose → 讨论 → 确认 → apply → review） |
 | 写/整理文档 | `docs` |
+| 同时改代码并更新文档 | 主 skill（如 `implement`）+ 支持 skill（如 `docs`） |
 
 ## 开发
 
