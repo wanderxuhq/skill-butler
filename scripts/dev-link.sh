@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# 开发模式：build 后把 dist/skills/* 软链到 Agent 技能目录；改 skills/ 后重跑 build 即可生效。
+# 开发模式：调用 bin/skb build 后把 dist/skills/* 软链到 Agent 技能目录；改 skills/ 后重跑 build 即可生效。
 # 安全的默认：只替换/创建本脚本自己的软链；目标已存在真实目录或其它软链时需 --force（先备份）。
 set -euo pipefail
 
 PACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SKB_BIN="${SKB_BIN:-$PACK_DIR/bin/skb}"
 FORCE=0
 NO_BUILD=0
 TARGETS=()
@@ -57,11 +58,15 @@ if [ "${#TARGETS[@]}" -eq 0 ]; then
 fi
 
 if [ "$NO_BUILD" = "0" ]; then
-  node "$PACK_DIR/scripts/build.mjs"
+  if [ ! -x "$SKB_BIN" ]; then
+    printf '错误：找不到 %s；可用 cargo build --release --manifest-path tools/skb/Cargo.toml 编译后复制到 bin/skb\n' "$SKB_BIN" >&2
+    exit 1
+  fi
+  "$SKB_BIN" --root "$PACK_DIR" build
 fi
 
 DIST_SKILLS="$PACK_DIR/dist/skills"
-[ -d "$DIST_SKILLS" ] || { printf '错误：%s 不存在，请先运行 node scripts/build.mjs\n' "$DIST_SKILLS" >&2; exit 1; }
+[ -d "$DIST_SKILLS" ] || { printf '错误：%s 不存在，请先运行 ./scripts/dev-link.sh（或 bin/skb build）\n' "$DIST_SKILLS" >&2; exit 1; }
 
 if [ -f "$HOME/.local/share/skill-butler/refresh-worker.mjs" ]; then
   printf '提示：检测到旧版 skill-butler 运行时；它的启动刷新可能会把 catalog.md 写回旧内容，切换到自有 skill 套件前建议先卸载旧运行时。\n' >&2

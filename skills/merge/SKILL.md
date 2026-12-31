@@ -14,7 +14,7 @@ Keep the suite one coherent set. Never install an absorbed skill alongside the s
 
 You are part of this suite, so reuse its skills instead of reinventing them: `clarify` (interview mode) for the classification discussion, `plan` to break down a merge that spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the diff before finishing, using the confirmed proposal as the Spec axis. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
-Run from the `skill-butler` repository root (contains `skills/`, `shared/`, `scripts/validate-skills.mjs`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo via `readlink -f <skill path>` — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+Run from the `skill-butler` repository root (contains `skills/`, `shared/`, and `bin/skb`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo via `readlink -f <skill path>` — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
 ## 1. Inspect the source (read-only)
 
@@ -57,16 +57,16 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 
 ## 5. Verify and review
 
-1. Add route tests to `tests/routes.tsv` for new or changed triggers and aliases (2–3 rows, Chinese and English where relevant), plus a boundary case when overlap is subtle.
+1. For new or changed triggers and aliases, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, and make sure `bin/skb lint` reports no name/alias/trigger conflicts.
 2. Run from the repo root:
 
    ```bash
-   node scripts/validate-skills.mjs
-   node scripts/build.mjs
-   node --test tests/*.test.mjs
+   bin/skb lint
+   bin/skb build
+   bin/skb doctor   # when the suite is linked into agent dirs
    ```
 
-   Fix trigger/alias conflicts in the source; do not weaken or delete tests.
+   Fix trigger/alias conflicts in the source; do not weaken checks. Use `bin/skb inspect <path>` to get overlap candidates and `cargo test --manifest-path tools/skb/Cargo.toml` when changing `skb` itself.
 3. Review the diff with `review` (change mode): the confirmed proposal is the Spec axis, and the suite conventions plus existing docs are the Standards axis. Fix real findings.
 4. Update the README skill table or description when behavior changes. Do not commit or push unless the user asks.
 

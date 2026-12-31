@@ -44,7 +44,8 @@
 
 - macOS / Linux / WSL（不支持原生 Windows shell；WSL/Git Bash 可用）
 - `git`、`curl`
-- **Node.js >= 22.13**（含 `npm` / `npx`；由脚本检查）
+- **Node.js >= 22.13**（含 `npm` / `npx`；仅旧安装器/旧 skill-butler 运行时需要；自有 skill 套件开发用 `bin/skb`，不需要 Node 或 Rust）
+- **Rust**：仅修改 `tools/skb/` 时需要；仓库里的 `bin/skb` 是预编译的 Linux aarch64 二进制，其他平台/架构用 `cargo build --release --manifest-path tools/skb/Cargo.toml` 重新生成并替换
 - `uv`：缺失时安装脚本会自动安装（也可以用已有的 uv）
 - OpenCode 版 ECC 首次安装还需要 `git`、`npm`、网络（会 `npm install` 并构建 ECC 插件；首次可能几分钟）
 - 其余各项目所需的运行条件（如 `cargo`、浏览器等）见各项目官方说明
@@ -167,17 +168,16 @@ skill-butler/
 ├── install.sh                       # 一键安装入口（11 个上游项目 + 旧版扫描式路由）
 ├── manifest.tsv                     # 11 项清单：id / 排名 / 类型 / 分类 / 仓库 / 安装函数
 ├── README.md                        # 本文件
+├── bin/skb                          # Rust 开发 CLI 二进制（单文件；skill 开发不需要 Node/Rust）
+├── tools/skb/                       # skb 的 Rust 源码 + cargo 测试（仅修改 skb 本身时需要）
 ├── skills/                          # 自有 skill 套件唯一手写真源（9 个核心 skill）
-│   ├── skill-butler/SKILL.md        # 唯一路由入口（catalog 由 build 生成）
+│   ├── skill-butler/SKILL.md        # 唯一路由入口（catalog 由 skb build 生成）
 │   ├── coding-baseline/ clarify/ plan/ implement/
 │   ├── diagnose/ review/ understand/ merge/
 ├── shared/                          # 跨 skill 共用的规则真源（编码基线 / 测试 / review 标准 / 深模块 / 领域建模）
-├── tests/                           # routes.tsv 路由回归 + build/dev-link 测试
 ├── dist/                            # build 产物（自包含技能目录 + 生成的 catalog；已忽略）
 ├── scripts/
-│   ├── validate-skills.mjs          # frontmatter / 重名 / trigger 冲突 / 引用路径 / routes 校验
-│   ├── build.mjs                    # skills/ + shared/ → dist/
-│   ├── dev-link.sh                  # 开发模式：build 后软链 dist 技能到 Agent 目录
+│   ├── dev-link.sh                  # 开发模式：调用 bin/skb build 后软链 dist 技能到 Agent 目录
 │   └── install-ecc-opencode.sh      # 项目级安装 ECC 的 OpenCode 适配
 ├── lib/
 │   ├── common.sh                    # Agent 探测、环境检查、uv 安装、项目根识别、skills CLI 封装
@@ -229,17 +229,18 @@ skill-butler/
 ### 维护流程（改 skill 后）
 
 ```bash
-node scripts/validate-skills.mjs      # 静态校验：frontmatter、引用文件、别名/trigger 冲突、routes.tsv 目标
-node scripts/build.mjs                # 生成 dist/：自包含技能 + skill-butler/references/catalog.md
-node --test tests/*.test.mjs          # 路由回归（36 条任务）+ build/dev-link 测试
-./scripts/dev-link.sh                 # 可选：把 dist 技能软链到 Agent 目录，改完重跑 build 即生效
+bin/skb lint                          # 静态校验：frontmatter、引用文件、孤立文件、别名/trigger 冲突
+bin/skb build                         # 生成 dist/：自包含技能 + skill-butler/references/catalog.md
+bin/skb doctor                        # 体检：lint、dist 是否最新、Agent 目录软链状态
+./scripts/dev-link.sh                 # 可选：调用 skb build 并把 dist 技能软链到 Agent 目录
+cargo test --manifest-path tools/skb/Cargo.toml   # 仅修改 skb 本身时跑 Rust 测试
 ```
 
-- **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`skill-butler/references/catalog.md` 都由 `build.mjs` 生成，不手改。
+- **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`skill-butler/references/catalog.md` 都由 `bin/skb build` 生成，不手改。
 - **模式不拆 skill**：新增模式写进对应 skill 的 `references/`，并在 `SKILL.md` 的 `modes` 里登记；跨 skill 共用的规则放 `shared/`，正文用 `references/shared/<file>` 引用，build 会把它复制进每个引用它的技能目录。
-- **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`tests/routes.tsv` 里加一条旧名触发用例防回归。
-- **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，按交付物套用 suite-fit 规则（流程约束并入 mode/shared、一次性工具/可视化默认拒收、新建 skill 必须证明独立交付物），用 `clarify` interview 的 frontier 轮次和你讨论分类；你确认方案后才改 `skills/`、`shared/`、`tests/routes.tsv`，改完跑 validate/build/test 并用 `review` change 模式（proposal 作为 Spec 轴）自查；不做上游快照（git 管版本），不自动提交或推送。
-- **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换；重跑时会移除指向 `dist/` 但已不存在的旧软链（例如删掉的 skill）。
+- **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`bin/skb lint` 会检查别名与名称/trigger 的冲突。
+- **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，按交付物套用 suite-fit 规则（流程约束并入 mode/shared、一次性工具/可视化默认拒收、新建 skill 必须证明独立交付物），用 `clarify` interview 的 frontier 轮次和你讨论分类；你确认方案后才改 `skills/`、`shared/`，改完跑 `bin/skb lint`、`bin/skb build`（已链接环境再跑 `bin/skb doctor`）并用 `review` change 模式（proposal 作为 Spec 轴）自查；不做上游快照（git 管版本），不自动提交或推送。
+- **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换；重跑时会移除指向 `dist/` 但已不存在的旧软链（例如删掉的 skill）。脚本只负责 shell 文件操作，构建交给 `bin/skb`。
 - **与旧版运行时的冲突**：旧版 `skill-butler` 运行时（`~/.local/share/skill-butler/`）的启动刷新会把扫描到旧 catalog 写回 `~/.agents/skills/skill-butler/references/catalog.md`。在正式切换到自有套件前，先卸掉旧运行时（`./install.sh --uninstall`，会保留上游已装技能；或至少移除 OpenCode 插件等刷新钩子），再执行 `dev-link.sh --force`；`install.sh` 目前尚未改成直接安装 `dist/`。
 
 ## 包含的 11 个项目
@@ -479,21 +480,26 @@ bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/p
 ## 开发与自测
 
 ```bash
-# 自有 skill 套件：静态校验 + 构建 + 路由/构建测试
-node scripts/validate-skills.mjs
-node scripts/build.mjs
-node --test tests/*.test.mjs
+# 自有 skill 套件（不需要 Node/Rust）
+bin/skb lint
+bin/skb build
+bin/skb doctor
 
-# 语法检查（需要 Node.js）
-for f in router/scripts/*.mjs scripts/*.mjs; do node --check "$f"; done
+# 修改 skb 本身时（Rust 源码在 tools/skb/）
+cargo test --manifest-path tools/skb/Cargo.toml
+cargo build --release --manifest-path tools/skb/Cargo.toml
+cp tools/skb/target/release/skb bin/skb
+
+# shell 语法检查
 bash -n install.sh lib/*.sh scripts/install-ecc-opencode.sh scripts/dev-link.sh router/scripts/agent-install.sh
 
-# 旧安装链路离线自测：全部在临时目录里跑，不联网、不碰真实 HOME
+# 旧安装链路（遗留，仍用 Node）：语法检查 + 离线自测
+for f in router/scripts/*.mjs; do node --check "$f"; done
 node router/scripts/selftest.mjs
 # => selftest ok: 82 checks
 ```
 
-自测覆盖：frontmatter 解析、去重、禁用插件过滤、非内置排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge、交互式向导（管道输入 + dry-run 不写文件）。
+旧安装链路自测覆盖：frontmatter 解析、去重、禁用插件过滤、非内置排除、hook 幂等/按 Agent 选择/移除、wrapper 脱离 PATH、worker 失败保留旧索引、launcher 去抖与锁、find 候选检索、status、uninstall/--purge、交互式向导（管道输入 + dry-run 不写文件）。`skb` 的 Rust 测试覆盖 frontmatter 解析、lint 冲突/引用/孤儿、build 递归 shared 复制与 drift 检查、inspect 重叠候选、list/show、doctor 软链检测。
 
 ## 已知边界
 

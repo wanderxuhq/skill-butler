@@ -1,0 +1,8 @@
+[package]
+name = "skb"
+version = "0.1.0"
+edition = "2021"
+description = "Development CLI for the skill-butler skill suite"
+license = "MIT"
+
+[dependencies]
