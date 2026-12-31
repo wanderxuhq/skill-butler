@@ -81,6 +81,21 @@ fail() {
   exit 1
 }
 
+resolve_path() {
+  # Physical path without GNU-only `readlink -f` (macOS ships BSD readlink).
+  local target="$1" dir base
+  while [ -L "$target" ]; do
+    dir="$(cd -P "$(dirname "$target")" 2>/dev/null && pwd -P)" || return 1
+    base="$(readlink "$target")" || return 1
+    case "$base" in
+      /*) target="$base" ;;
+      *) target="$dir/$base" ;;
+    esac
+  done
+  dir="$(cd -P "$(dirname "$target")" 2>/dev/null && pwd -P)" || return 1
+  printf '%s/%s\n' "$dir" "$(basename "$target")"
+}
+
 case "$HOME_DIR" in
   /*) ;;
   *) HOME_DIR="$(pwd -P)/$HOME_DIR" ;;
@@ -95,7 +110,29 @@ fi
 
 TMP_DIR="$(mktemp -d)"
 STAGE=""
-trap 'rm -rf "$TMP_DIR" ${STAGE:+"$STAGE"}' EXIT
+BACKUP=""
+SWAPPED=0
+INSTALL_DONE=0
+
+cleanup() {
+  rm -rf "$TMP_DIR" 2>/dev/null || true
+  if [ -n "$STAGE" ]; then
+    rm -rf "$STAGE" 2>/dev/null || true
+  fi
+  if [ -n "$BACKUP" ] && [ -e "$BACKUP" ]; then
+    if [ "$INSTALL_DONE" = "1" ]; then
+      rm -rf "$BACKUP" 2>/dev/null || true
+    else
+      if [ "$SWAPPED" = "1" ]; then
+        rm -rf "$HOME_DIR" 2>/dev/null || true
+      fi
+      mv "$BACKUP" "$HOME_DIR" 2>/dev/null || true
+    fi
+  elif [ "$SWAPPED" = "1" ] && [ "$INSTALL_DONE" = "0" ]; then
+    rm -rf "$HOME_DIR" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
 
 if [ -n "$SCRIPT_DIR" ] && [ -d "$SCRIPT_DIR/skills" ] && [ -d "$SCRIPT_DIR/bin" ] && [ -f "$SCRIPT_DIR/scripts/dev-link.sh" ]; then
   SRC="$SCRIPT_DIR"
@@ -165,27 +202,69 @@ else
 fi
 "$STAGE/bin/skb" --root "$STAGE" build || { rm -rf "$STAGE"; fail "failed to build dist"; }
 
+# Check target link conflicts before replacing an existing installation, so a
+# refused link run leaves the old install directory and links untouched.
+EFFECTIVE_TARGETS=(${TARGETS[@]+"${TARGETS[@]}"})
+if [ "${#EFFECTIVE_TARGETS[@]}" -eq 0 ]; then
+  targets_out="$("$STAGE/bin/skb" targets)" || { rm -rf "$STAGE"; fail "cannot list default target directories"; }
+  while IFS= read -r t; do
+    [ -n "$t" ] && EFFECTIVE_TARGETS+=("$t")
+  done <<< "$targets_out"
+fi
+if [ "$FORCE" = "0" ]; then
+  conflicts=0
+  for target in "${EFFECTIVE_TARGETS[@]}"; do
+    for skill_src in "$STAGE"/dist/skills/*/; do
+      name="$(basename "$skill_src")"
+      link="$target/$name"
+      if [ -e "$link" ] || [ -L "$link" ]; then
+        same=0
+        if [ -L "$link" ]; then
+          desired="$HOME_DIR/dist/skills/$name"
+          raw="$(readlink "$link" 2>/dev/null || true)"
+          if [ "$raw" = "$desired" ]; then
+            same=1
+          else
+            link_real="$(resolve_path "$link" 2>/dev/null || true)"
+            desired_real="$(resolve_path "$desired" 2>/dev/null || true)"
+            if [ -n "$link_real" ] && [ "$link_real" = "$desired_real" ]; then
+              same=1
+            fi
+          fi
+        fi
+        if [ "$same" = "0" ]; then
+          printf 'Conflict: %s already exists (not a symlink owned by this suite); use --force to back up and replace\n' "$link" >&2
+          conflicts=$((conflicts + 1))
+        fi
+      fi
+    done
+  done
+  if [ "$conflicts" -gt 0 ]; then
+    rm -rf "$STAGE"
+    fail "$conflicts conflict(s); no changes were made (use --force to back up and replace)"
+  fi
+fi
+
 # 3. Replace the install directory atomically (keep the old directory on failure)
 mkdir -p "$(dirname "$HOME_DIR")"
-BACKUP=""
 if [ -e "$HOME_DIR" ]; then
   BACKUP="${HOME_DIR}.old.$$"
   rm -rf "$BACKUP"
   mv "$HOME_DIR" "$BACKUP" || { rm -rf "$STAGE"; fail "cannot back up old install directory: $HOME_DIR"; }
 fi
 if ! mv "$STAGE" "$HOME_DIR"; then
-  [ -n "$BACKUP" ] && mv "$BACKUP" "$HOME_DIR"
   fail "cannot write install directory: $HOME_DIR"
 fi
-[ -n "$BACKUP" ] && rm -rf "$BACKUP"
+SWAPPED=1
+STAGE=""
 
 # 4. Create ~/.local/bin/skb (handle existing files safely)
 BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
 mkdir -p "$BIN_DIR"
 BIN_LINK="$BIN_DIR/skb"
 if [ -e "$BIN_LINK" ] || [ -L "$BIN_LINK" ]; then
-  current="$(readlink -f "$BIN_LINK" 2>/dev/null || true)"
-  desired="$(readlink -f "$HOME_DIR/bin/skb" 2>/dev/null || true)"
+  current="$(resolve_path "$BIN_LINK" 2>/dev/null || true)"
+  desired="$(resolve_path "$HOME_DIR/bin/skb" 2>/dev/null || true)"
   if [ "$current" != "$desired" ]; then
     if [ "$FORCE" = "1" ]; then
       mv "$BIN_LINK" "${BIN_LINK}.bak.$(date +%Y%m%d-%H%M%S)"
@@ -201,12 +280,17 @@ fi
 # 5. Link skills into Agent directories and verify
 link_args=(--no-build)
 [ "$FORCE" = "1" ] && link_args+=(--force)
-for t in "${TARGETS[@]}"; do link_args+=(--target "$t"); done
+if [ "${#TARGETS[@]}" -gt 0 ]; then
+  for t in "${TARGETS[@]}"; do link_args+=(--target "$t"); done
+fi
 "$HOME_DIR/scripts/dev-link.sh" "${link_args[@]}"
 
 doctor_args=()
-for t in "${TARGETS[@]}"; do doctor_args+=(--target "$t"); done
+if [ "${#TARGETS[@]}" -gt 0 ]; then
+  for t in "${TARGETS[@]}"; do doctor_args+=(--target "$t"); done
+fi
 "$HOME_DIR/bin/skb" --root "$HOME_DIR" doctor "${doctor_args[@]}" || fail "post-install check failed; run $HOME_DIR/bin/skb doctor for details"
+INSTALL_DONE=1
 
 printf '\nInstallation complete:\n'
 printf '  Suite directory: %s\n' "$HOME_DIR"

@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate suite with committed skb
+        run: |
+          ./bin/skb lint --strict
+          ./bin/skb build
+          ./bin/skb build --check
+      - name: Rust tests
+        run: cargo test --manifest-path tools/skb/Cargo.toml
+      - name: Installer smoke test
+        run: bash tests/install-smoke.sh

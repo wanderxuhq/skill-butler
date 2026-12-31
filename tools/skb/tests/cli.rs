@@ -50,7 +50,7 @@ fn base_fixture() -> TempRoot {
         root,
         "alpha",
         "name: alpha\ndescription: \"Alpha skill for design reviews.\"\ninvocation: model\ntriggers: [alpha, do alpha]\nmodes: [one]",
-        "# alpha\n\none mode uses `references/guide.md` and `references/shared/rule.md`.\n",
+        "# alpha\n\n## Modes\n\n- **one**: uses `references/guide.md` and `references/shared/rule.md`.\n",
     );
     write(
         &root.join("skills/alpha/references/guide.md"),
@@ -263,4 +263,112 @@ fn list_show_and_doctor() {
     let text = stdout(&out);
     assert!(text.contains("missing: beta"), "{text}");
     assert!(text.contains("stale: removed-skill"), "{text}");
+
+    // Lint warnings also make doctor unhealthy.
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(dist_skills.join("beta"), target.join("beta")).unwrap();
+    fs::remove_file(target.join("removed-skill")).unwrap();
+    write(&t.path.join("skills/beta/references/orphan.md"), "orphan\n");
+    let out = skb(&t.path, &["doctor", "--target", target.to_str().unwrap()]);
+    assert!(!out.status.success());
+    let text = stdout(&out);
+    assert!(text.contains("lint: failed"), "{text}");
+    assert!(text.contains("result: problems found"), "{text}");
+}
+
+#[test]
+fn lint_requires_mode_definition_not_substring() {
+    let t = base_fixture();
+    skill(
+        &t.path,
+        "gamma",
+        "name: gamma\ndescription: \"Gamma skill.\"\ninvocation: model\ntriggers: [gamma]\nmodes: [bar]",
+        "# gamma\n\nThis text only says barbell.\n",
+    );
+    let out = skb(&t.path, &["lint"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("mode `bar` is declared but has no `- **bar**` entry"),
+        "{}",
+        stderr(&out)
+    );
+    let strict = skb(&t.path, &["lint", "--strict"]);
+    assert!(!strict.status.success());
+}
+
+#[test]
+fn new_usage_errors_exit_2() {
+    let t = base_fixture();
+    let out = skb(&t.path, &["new", "delta", "--invocation", "bogus"]);
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    let out = skb(&t.path, &["new", "Delta"]);
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+}
+
+#[test]
+fn targets_and_inspect_find_cursor_installed_skill() {
+    let t = base_fixture();
+    let home = t.path.join("home");
+    let cursor_skill = home.join(".cursor/skills/demo");
+    fs::create_dir_all(&cursor_skill).unwrap();
+    write(
+        &cursor_skill.join("SKILL.md"),
+        "---\nname: demo\ndescription: \"Demo skill.\"\ninvocation: model\ntriggers: [demo]\n---\n\n# demo\n",
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_skb"))
+        .env("HOME", &home)
+        .args(["targets"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", stderr(&out));
+    let text = stdout(&out);
+    assert!(text.contains(".agents/skills"), "{text}");
+    assert!(text.contains(".cursor/skills"), "{text}");
+    assert!(!text.contains(".claude/skills"), "{text}");
+
+    let out = Command::new(env!("CARGO_BIN_EXE_skb"))
+        .env("HOME", &home)
+        .arg("--root")
+        .arg(&t.path)
+        .args(["inspect", "demo"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stdout(&out).contains("Name: demo"), "{}", stdout(&out));
+}
+
+#[test]
+fn routing_fixtures_match_expected_lead() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo_root = manifest.join("../..");
+    let cases = fs::read_to_string(manifest.join("tests/routing-cases.tsv")).unwrap();
+    let mut checked = 0;
+    for (idx, line) in cases.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (prompt, expected) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("line {}: expected prompt<TAB>skill", idx + 1));
+        let out = skb(&repo_root, &["route", prompt.trim()]);
+        assert!(out.status.success(), "{}", stderr(&out));
+        let text = stdout(&out);
+        let first = text
+            .lines()
+            .find_map(|l| l.strip_prefix("1. "))
+            .unwrap_or_else(|| panic!("no route matches for `{prompt}`:\n{text}"));
+        let got = first.split_whitespace().next().unwrap_or("");
+        assert_eq!(got, expected.trim(), "prompt: {prompt}\n{text}");
+        checked += 1;
+    }
+    assert!(checked >= 10, "expected at least 10 routing fixtures, got {checked}");
+}
+
+#[test]
+fn route_reports_no_matches() {
+    let t = base_fixture();
+    let out = skb(&t.path, &["route", "zzz qqq"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stdout(&out).contains("no trigger matches"), "{}", stdout(&out));
 }

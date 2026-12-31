@@ -32,7 +32,7 @@ pub struct DoctorReport {
 
 impl DoctorReport {
     pub fn ok(&self) -> bool {
-        if self.lint_errors > 0 {
+        if self.lint_errors > 0 || self.lint_warnings > 0 {
             return false;
         }
         if !matches!(self.dist, DistState::Ok) {
@@ -46,20 +46,6 @@ impl DoctorReport {
                 && t.stale.is_empty()
         })
     }
-}
-
-pub fn default_targets() -> Result<Vec<PathBuf>, String> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .ok_or("HOME is not set")?;
-    let mut out = vec![home.join(".agents/skills")];
-    if home.join(".claude").is_dir() {
-        out.push(home.join(".claude/skills"));
-    }
-    if home.join(".cursor").is_dir() {
-        out.push(home.join(".cursor/skills"));
-    }
-    Ok(out)
 }
 
 fn classify(link: &Path, target: &Path, expected: &Path, dist_skills: &Path) -> &'static str {

@@ -10,11 +10,16 @@ modes: [propose, apply]
 
 # merge
 
-Keep the suite one coherent set. Never install an absorbed skill alongside the suite or add a second overlapping skill. Work in two modes: **propose** (default, read-only) and **apply** (only after the user confirms the proposal).
+Keep the suite one coherent set. Never install an absorbed skill alongside the suite or add a second overlapping skill.
+
+## Modes
+
+- **propose** (default): read-only; inspect the source, discuss classification, and stop at the proposal.
+- **apply**: after the user confirms the proposal, edit skills, shared rules, docs, and tests, then verify.
 
 You are part of this suite, so reuse its skills instead of reinventing them: `clarify` (interview mode) for the classification discussion, `plan` to break down a merge that spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the diff before finishing, using the confirmed proposal as the Spec axis. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
-Run from the `skill-butler` repository root (contains `skills/`, `shared/`, and `bin/skb`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo via `readlink -f <skill path>` — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+Run from the `skill-butler` repository root (contains `skills/`, `shared/`, and `bin/skb`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo when you follow the symlink to its physical path — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
 ## 1. Inspect the source (read-only)
 
@@ -57,7 +62,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 
 ## 5. Verify and review
 
-1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, and make sure `bin/skb lint` reports no name/trigger conflicts.
+1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, run `bin/skb route "<prompt>"` to see static trigger matches, and make sure `bin/skb lint` reports no name/trigger conflicts.
 2. Run from the repo root:
 
    ```bash

@@ -29,9 +29,9 @@ pub fn resolve_source(arg: &str) -> Result<PathBuf, String> {
     if p.is_dir() && p.join("SKILL.md").is_file() {
         return Ok(p.join("SKILL.md"));
     }
-    if let Ok(home) = std::env::var("HOME") {
-        for base in [".agents/skills", ".claude/skills"] {
-            let candidate = PathBuf::from(&home).join(base).join(arg).join("SKILL.md");
+    if let Ok(targets) = crate::model::default_targets() {
+        for dir in targets {
+            let candidate = dir.join(arg).join("SKILL.md");
             if candidate.is_file() {
                 return Ok(candidate);
             }

@@ -1,9 +1,12 @@
 use skb::build::{build, BuildError, BuildOutcome};
-use skb::doctor::{default_targets, doctor, DistState};
+use skb::doctor::{doctor, DistState};
 use skb::frontmatter::{self, Meta};
 use skb::inspect::inspect;
 use skb::lint::lint_report;
-use skb::model::{find_root, list_files_recursive, load_suite, rel, Diagnostic, Level};
+use skb::model::{
+    default_targets, find_root, list_files_recursive, load_suite, rel, Diagnostic, Level,
+};
+use skb::route::match_skills;
 use std::path::{Path, PathBuf};
 
 fn jstr(s: &str) -> String {
@@ -58,6 +61,8 @@ build [--check]    Build dist/ (or check drift with --check)\n  \
 list               List skills in the suite\n  \
 show <name>        Show one skill\n  \
 inspect <source>   Inspect an external skill and list overlap candidates\n  \
+route <text>       Show skills whose triggers match a prompt\n  \
+targets            Print default Agent skill directories\n  \
 doctor             Check lint, dist freshness, and installed symlinks\n  \
 help               Show this help\n\n\
 Global options:\n  \
@@ -253,22 +258,22 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
         return usage_err("new: missing skill name");
     };
     if !skb::model::is_kebab(&name) {
-        return fail(&format!("`{name}` is not lowercase kebab-case"));
+        return usage_err(&format!("`{name}` is not lowercase kebab-case"));
     }
     let invocation = o.invocation.unwrap_or_else(|| "model".into());
     if invocation != "model" && invocation != "user" {
-        return fail("--invocation must be `model` or `user`");
+        return usage_err("--invocation must be `model` or `user`");
     }
     for m in &o.modes {
         if !skb::model::is_kebab(m) {
-            return fail(&format!("mode `{m}` is not lowercase kebab-case"));
+            return usage_err(&format!("mode `{m}` is not lowercase kebab-case"));
         }
     }
     let description = o
         .description
         .unwrap_or_else(|| "TODO: describe what this skill does and when to use it.".into());
     if description.contains('\n') || description.trim().is_empty() {
-        return fail("description must be a non-empty single line");
+        return usage_err("description must be a non-empty single line");
     }
     let triggers = if o.triggers.is_empty() {
         vec![name.clone()]
@@ -276,7 +281,7 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
         o.triggers
     };
     if triggers.iter().any(|t| t.trim().is_empty()) {
-        return fail("triggers must not be empty");
+        return usage_err("triggers must not be empty");
     }
     let root = match resolve_root(root) {
         Ok(r) => r,
@@ -638,6 +643,64 @@ fn cmd_inspect(root: &Option<PathBuf>, args: &[String]) -> i32 {
     0
 }
 
+fn cmd_route(root: &Option<PathBuf>, args: &[String]) -> i32 {
+    if has_help(args) {
+        println!("Usage: skb [--root <dir>] route <text>\n\nShow which skills' triggers match a prompt (static routing check for trigger edits).");
+        return 0;
+    }
+    let mut parts = Vec::new();
+    for a in args {
+        if a.starts_with('-') {
+            return usage_err(&format!("route: unknown option `{a}`"));
+        }
+        parts.push(a.as_str());
+    }
+    if parts.is_empty() {
+        return usage_err("route: missing prompt text");
+    }
+    let text = parts.join(" ");
+    let root = match resolve_root(root) {
+        Ok(r) => r,
+        Err(e) => return fail(&e),
+    };
+    let suite = load_suite(&root);
+    let hits = match_skills(&suite.skills, &text);
+    if hits.is_empty() {
+        println!("no trigger matches for: {text}");
+        return 1;
+    }
+    println!("trigger matches for: {text}");
+    for (i, hit) in hits.iter().enumerate() {
+        println!(
+            "{}. {} ({}): {}",
+            i + 1,
+            hit.name,
+            hit.matched.len(),
+            hit.matched.join(", ")
+        );
+    }
+    0
+}
+
+fn cmd_targets(args: &[String]) -> i32 {
+    if has_help(args) {
+        println!("Usage: skb targets\n\nPrint default Agent skill directories (one per line).");
+        return 0;
+    }
+    if let Some(a) = args.first() {
+        return usage_err(&format!("targets: unexpected argument `{a}`"));
+    }
+    match default_targets() {
+        Ok(targets) => {
+            for t in targets {
+                println!("{}", t.display());
+            }
+            0
+        }
+        Err(e) => fail(&e),
+    }
+}
+
 fn cmd_doctor(root: &Option<PathBuf>, args: &[String]) -> i32 {
     if has_help(args) {
         println!("Usage: skb [--root <dir>] doctor [--target DIR]... [--json]\n\nCheck lint, dist freshness, and installed symlinks (default targets: ~/.agents/skills plus existing ~/.claude/skills and ~/.cursor/skills).");
@@ -723,7 +786,7 @@ fn cmd_doctor(root: &Option<PathBuf>, args: &[String]) -> i32 {
     }
     println!(
         "lint: {} ({} skills, {} errors, {} warnings)",
-        if report.lint_errors == 0 {
+        if report.lint_errors == 0 && report.lint_warnings == 0 {
             "ok"
         } else {
             "failed"
@@ -808,6 +871,8 @@ fn run() -> i32 {
         "list" => cmd_list(&root, rest),
         "show" => cmd_show(&root, rest),
         "inspect" => cmd_inspect(&root, rest),
+        "route" => cmd_route(&root, rest),
+        "targets" => cmd_targets(rest),
         "doctor" => cmd_doctor(&root, rest),
         other => usage_err(&format!("unknown command `{other}`")),
     }

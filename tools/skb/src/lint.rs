@@ -19,6 +19,16 @@ impl LintReport {
     }
 }
 
+fn defines_mode(body: &str, mode: &str) -> bool {
+    let marker = format!("**{mode}**");
+    body.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix("- ")
+            .map(|rest| rest.trim_start().starts_with(&marker))
+            .unwrap_or(false)
+    })
+}
+
 fn validate_refs(root: &Path, skill: &Skill, skill_path: &str, diags: &mut Vec<Diagnostic>) {
     let skill_dir = &skill.dir;
     let mut reachable: BTreeSet<String> = BTreeSet::new();
@@ -178,7 +188,6 @@ fn validate_skill(root: &Path, skill: &Skill, diags: &mut Vec<Diagnostic>) {
     }
 
     let mut seen_modes = BTreeSet::new();
-    let body_lower = skill.body.to_lowercase();
     for m in &meta.modes {
         let norm = m.trim().to_lowercase();
         if !is_kebab(&norm) {
@@ -193,11 +202,13 @@ fn validate_skill(root: &Path, skill: &Skill, diags: &mut Vec<Diagnostic>) {
                 None,
                 format!("duplicate mode `{m}` in this skill"),
             ));
-        } else if !body_lower.contains(&norm) {
+        } else if !defines_mode(&skill.body, &norm) {
             diags.push(Diagnostic::warning(
                 &path,
                 None,
-                format!("mode `{m}` is declared but never mentioned in SKILL.md"),
+                format!(
+                    "mode `{m}` is declared but has no `- **{m}**` entry in SKILL.md"
+                ),
             ));
         }
     }

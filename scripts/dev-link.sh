@@ -51,10 +51,30 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+resolve_path() {
+  # Physical path without GNU-only `readlink -f` (macOS ships BSD readlink).
+  local target="$1" dir base
+  while [ -L "$target" ]; do
+    dir="$(cd -P "$(dirname "$target")" 2>/dev/null && pwd -P)" || return 1
+    base="$(readlink "$target")" || return 1
+    case "$base" in
+      /*) target="$base" ;;
+      *) target="$dir/$base" ;;
+    esac
+  done
+  dir="$(cd -P "$(dirname "$target")" 2>/dev/null && pwd -P)" || return 1
+  printf '%s/%s\n' "$dir" "$(basename "$target")"
+}
+
 if [ "${#TARGETS[@]}" -eq 0 ]; then
-  TARGETS+=("$HOME/.agents/skills")
-  [ -d "$HOME/.claude" ] && TARGETS+=("$HOME/.claude/skills")
-  [ -d "$HOME/.cursor" ] && TARGETS+=("$HOME/.cursor/skills")
+  if [ ! -x "$SKB_BIN" ]; then
+    printf 'error: cannot run %s to list default Agent skill directories; pass --target or build skb\n' "$SKB_BIN" >&2
+    exit 1
+  fi
+  targets_out="$("$SKB_BIN" targets)" || { printf 'error: `%s targets` failed\n' "$SKB_BIN" >&2; exit 1; }
+  while IFS= read -r t; do
+    [ -n "$t" ] && TARGETS+=("$t")
+  done <<< "$targets_out"
 fi
 
 if [ "$NO_BUILD" = "0" ]; then
@@ -79,7 +99,7 @@ for target in "${TARGETS[@]}"; do
     name="$(basename "$skill_src")"
     link="$target/$name"
     if [ -e "$link" ] || [ -L "$link" ]; then
-      if [ -L "$link" ] && [ "$(readlink -f "$link" 2>/dev/null || true)" = "$(readlink -f "$skill_src")" ]; then
+      if [ -L "$link" ] && [ "$(resolve_path "$link" 2>/dev/null || true)" = "$(resolve_path "$skill_src" 2>/dev/null || true)" ]; then
         continue
       fi
       if [ "$FORCE" = "0" ]; then
@@ -103,8 +123,8 @@ for target in "${TARGETS[@]}"; do
   for skill_src in "$DIST_SKILLS"/*/; do
     name="$(basename "$skill_src")"
     link="$target/$name"
-    src_real="$(readlink -f "$skill_src")"
-    if [ -L "$link" ] && [ "$(readlink -f "$link" 2>/dev/null || true)" = "$src_real" ]; then
+    src_real="$(resolve_path "$skill_src")"
+    if [ -L "$link" ] && [ "$(resolve_path "$link" 2>/dev/null || true)" = "$src_real" ]; then
       linked=$((linked + 1))
       target_linked=$((target_linked + 1))
       continue

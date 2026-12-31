@@ -1,0 +1,22 @@
+# Static routing fixtures: prompt<TAB>expected lead skill.
+# Run with `cargo test` (or inspect one prompt with `skb route "<prompt>"`).
+clarify this requirement with me	clarify
+write a spec for this feature	plan
+break into tasks for the new flow	plan
+implement this ticket with tdd	implement
+debug this crash in production	diagnose
+fix bug in the login form	diagnose
+review this pull request	review
+do a code audit on the module	review
+explain this codebase to me	understand
+impact analysis of this change	understand
+merge this external skill into the suite	merge
+write the README for the project	docs
+帮我澄清这个需求	clarify
+写一个规格	plan
+排查这个故障	diagnose
+审查这段代码	review
+解释一下这个代码库	understand
+更新文档	docs
+合并外部 skill	merge
+先写测试实现这个功能	implement

@@ -5,6 +5,30 @@ use std::path::{Path, PathBuf};
 
 pub const ROUTER_SKILL: &str = "ss";
 
+/// Agent skill directories, in default order. First entry is always used;
+/// later entries are used only when their parent (`~/.claude`, `~/.cursor`)
+/// already exists. Keep this as the single source for doctor, inspect, and
+/// the shell scripts (via `skb targets`).
+pub const AGENT_SKILL_DIRS: &[&str] = &[".agents/skills", ".claude/skills", ".cursor/skills"];
+
+pub fn default_targets() -> Result<Vec<PathBuf>, String> {
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or("HOME is not set")?;
+    let mut out = Vec::new();
+    for (i, rel) in AGENT_SKILL_DIRS.iter().enumerate() {
+        let candidate = home.join(rel);
+        let parent_exists = candidate
+            .parent()
+            .map(|p| p.is_dir())
+            .unwrap_or(false);
+        if i == 0 || parent_exists {
+            out.push(candidate);
+        }
+    }
+    Ok(out)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
     Error,

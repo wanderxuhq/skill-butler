@@ -15,6 +15,7 @@ const CATALOG_ORDER: &[&str] = &[
     "review",
     "understand",
     "merge",
+    "docs",
 ];
 
 pub struct BuildReport {
