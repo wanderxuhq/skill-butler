@@ -10,11 +10,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Validate suite with committed skb
+      - name: Build skb for this runner
+        run: cargo build --release --manifest-path tools/skb/Cargo.toml
+      - name: Validate suite
         run: |
-          ./bin/skb lint --strict
-          ./bin/skb build
-          ./bin/skb build --check
+          SKB=tools/skb/target/release/skb
+          "$SKB" lint --strict
+          "$SKB" build
+          "$SKB" build --check
       - name: Rust tests
         run: cargo test --manifest-path tools/skb/Cargo.toml
       - name: Installer smoke test
