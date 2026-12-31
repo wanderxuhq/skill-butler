@@ -1,5 +1,4 @@
 .cache/
-logs/
 .opencode/
 dist/
 tools/skb/target/
