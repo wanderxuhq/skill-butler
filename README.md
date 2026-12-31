@@ -222,7 +222,7 @@ skill-butler/
 | `diagnose` | — | `diagnosing-bugs`（含 feedback loop / 假设 / 清理） |
 | `review` | change / senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`；`codebase-design`/`domain-modeling` 并入 `shared/`，架构报告改用 Markdown |
 | `understand` | graph / ask / explain / diff / domain / onboard | 轻量 prompt-only；dashboard/figma/knowledge/publish 因依赖脚本/API/云端已剔除 |
-| `merge` | propose / apply（维护流程） | 无上游；只读检查外部 skill 后用 `clarify` 和用户讨论分类（重复 / 扩展现有 / mode / shared / 新 skill / 仅参考），用户确认后才改动并 `review`，见 `skills/merge/SKILL.md` |
+| `merge` | propose / apply（维护流程） | 无上游；只读检查外部 skill 后按“交付物”对比套件（分类规则见 `skills/merge/references/classification.md`），用 `clarify` interview（frontier 轮次）和用户讨论分类，确认后改 `skills/`、`shared/`、`tests`，并用 `review` change 模式以 proposal 为 Spec 轴自查 |
 
 未进入这套核心集的上游 skill（archify、handoff、docs/写作、setup/脚本类等）仍保留在旧安装链路里，但不再进入自有 catalog；需要时可再加回。
 
@@ -238,7 +238,7 @@ node --test tests/*.test.mjs          # 路由回归（36 条任务）+ build/de
 - **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`skill-butler/references/catalog.md` 都由 `build.mjs` 生成，不手改。
 - **模式不拆 skill**：新增模式写进对应 skill 的 `references/`，并在 `SKILL.md` 的 `modes` 里登记；跨 skill 共用的规则放 `shared/`，正文用 `references/shared/<file>` 引用，build 会把它复制进每个引用它的技能目录。
 - **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`tests/routes.tsv` 里加一条旧名触发用例防回归。
-- **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，再用 `clarify` 和用户讨论分类（重复 / 扩展现有 / mode / shared / 新 skill / 仅参考），确认方案后才改 `skills/`、`shared/` 和 `tests/routes.tsv`，改完跑 validate/build/test 并用 `review` 自查；不做上游快照（git 管版本），不自动提交或推送。
+- **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，按交付物套用 suite-fit 规则（流程约束并入 mode/shared、一次性工具/可视化默认拒收、新建 skill 必须证明独立交付物），用 `clarify` interview 的 frontier 轮次和你讨论分类；你确认方案后才改 `skills/`、`shared/`、`tests/routes.tsv`，改完跑 validate/build/test 并用 `review` change 模式（proposal 作为 Spec 轴）自查；不做上游快照（git 管版本），不自动提交或推送。
 - **dev-link 安全**：只替换/创建本脚本自己指向 `dist/` 的软链；遇到同名真实目录或其它软链默认整体拒绝，加 `--force` 才先备份到 `<target>/.skill-butler-dev-backup/<时间戳>/` 再替换；重跑时会移除指向 `dist/` 但已不存在的旧软链（例如删掉的 skill）。
 - **与旧版运行时的冲突**：旧版 `skill-butler` 运行时（`~/.local/share/skill-butler/`）的启动刷新会把扫描到旧 catalog 写回 `~/.agents/skills/skill-butler/references/catalog.md`。在正式切换到自有套件前，先卸掉旧运行时（`./install.sh --uninstall`，会保留上游已装技能；或至少移除 OpenCode 插件等刷新钩子），再执行 `dev-link.sh --force`；`install.sh` 目前尚未改成直接安装 `dist/`。
 

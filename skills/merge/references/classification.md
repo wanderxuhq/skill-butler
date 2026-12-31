@@ -1,6 +1,6 @@
 # Classification guide
 
-Use this as discussion material with the user, not as an automatic decision table. Present the closest candidates and let the user choose.
+Use this as discussion material with the user, not an automatic decision table. Present the closest candidates and let the user choose.
 
 ## Compare on five dimensions
 
@@ -16,16 +16,26 @@ Use this as discussion material with the user, not as an automatic decision tabl
 |---|---|---|
 | `duplicate` | Same deliverable, trigger moment, and completion as an existing skill | No new skill. Port only missing concrete rules or edge cases into that skill's `references/` or `shared/`; keep the upstream name as an alias |
 | `extend existing` | Same deliverable and owner, but the source adds triggers, rules, or edge cases that belong in the existing skill | Update that skill's description, triggers, or references; no new mode |
-| `mode of existing` | Same responsibility or stage, but a different output shape or process (for example interview vs docs) | Add a mode to that skill's `SKILL.md` (`modes`) and details under `references/` |
+| `mode of existing` | Same responsibility or stage, but a different output shape or process (for example `plan`'s spec vs tickets, or `implement`'s test-first loop) | Add a mode to that skill's `SKILL.md` (`modes`) and details under `references/` |
 | `shared rule` | A cross-cutting principle or rule rather than a task skill | Add to `shared/` and reference it from the skills that need it |
 | `new skill` | Different deliverable and independent completion criteria; folding it into any existing skill would make that skill unfocused | Create `skills/<name>/SKILL.md` and state why it cannot be a mode |
 | `reference only` / `reject` | No new capability worth maintaining, external-service dependence, low quality, or merely a reference | Do not add to `skills/`; report why |
 
-## Discussion prompts
+## Suite-fit rules
 
-- "It overlaps with `<skill>` because both produce `<deliverable>`; the difference is `<trigger/process>`. I recommend `<option>` because `<reason>`. Do you want `<option>` or `<alternative>`?"
-- If two options remain plausible, name both, give the trade-off (files added, trigger overlap, maintenance cost), and recommend one.
+- **Start from the deliverable.** If the source changes how an existing job is done but produces no distinct artifact or decision with its own completion criteria, it is not a new skill. Fold it into the skill that owns that job as a mode or into `shared/` as a rule. Example: test-first TDD is a mode of `implement` plus rules in `shared/testing.md`, not a standalone `tdd` skill.
+- **Cross-cutting principles go to `shared/`.** Vocabulary, review standards, coding principles, testing rules, and domain modeling are referenced by several skills; they do not become standalone skills.
+- **Default to keeping the suite small.** One-off setup or configuration skills, CLI tools, visualization-only skills, pure writing workflows, and user rituals with no distinct task deliverable default to `reference only` or `reject` unless the user explicitly wants them in scope.
+- **A new skill must clear a high bar.** It needs a distinct deliverable, independent completion criteria, expected reuse, and a clear answer to "why can't this be a mode of an existing skill without making that skill unfocused?" Its triggers must be its own.
+- **Aliases preserve known names.** Keep the upstream name as an alias when users already know it; keep one owner per trigger branch.
+- **Don't refactor existing skills in an incoming merge** unless the user asks; report overlaps you notice instead.
+
+## How to discuss
+
+- Use `clarify` in **interview** mode (design-tree frontier rounds). When several decisions share context, ask the whole current frontier in one round: numbered questions with recommended answers, then wait; settled answers unlock the next round. For one decision, ask one question with a recommendation.
+- Finding facts is your job (read the files, tools, environment; use an explorer/sub-agent for large lookups). Decisions belong to the user.
 - Never decide `duplicate` or `mode` just because the responsibilities sound similar; the user confirms.
+- If two options remain plausible, name both, give the trade-off (files added, trigger overlap, maintenance cost), and recommend one.
 - Always surface new trigger phrases, the alias to keep, any script or dependency, and what would be dropped from the upstream skill.
 
 ## Guardrails
@@ -33,4 +43,3 @@ Use this as discussion material with the user, not as an automatic decision tabl
 - Prefer the option that adds fewer files and fewer trigger phrases, unless the user prefers otherwise.
 - Keep one owner per trigger branch. If a new trigger would steal prompts from another skill, resolve that in the discussion before editing.
 - A new skill is justified only by a distinct deliverable and completion criteria, not by length or by coming from a different author.
-- Do not refactor existing skills as part of an incoming merge unless the user asks; report existing overlaps instead.
