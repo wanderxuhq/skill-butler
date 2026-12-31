@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [clarify, requirement, requirements, grill, interview, 澄清, 需求, 提问, 追问, 问清楚]
-aliases: [grilling, grill-me, grill-with-docs, loop-me]
 modes: [interview, docs, workflow]
 ---
 

@@ -99,7 +99,7 @@ fn has_help(args: &[String]) -> bool {
 
 fn cmd_lint(root: &Option<PathBuf>, args: &[String]) -> i32 {
     if has_help(args) {
-        println!("Usage: skb [--root <dir>] lint [--strict] [--json]\n\nValidate frontmatter, references, modes, names, aliases, and triggers.");
+        println!("Usage: skb [--root <dir>] lint [--strict] [--json]\n\nValidate frontmatter, references, modes, names, and triggers.");
         return 0;
     }
     let mut strict = false;
@@ -212,14 +212,13 @@ struct NewOpts {
     name: Option<String>,
     description: Option<String>,
     triggers: Vec<String>,
-    aliases: Vec<String>,
     modes: Vec<String>,
     invocation: Option<String>,
 }
 
 fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
     if has_help(args) {
-        println!("Usage: skb [--root <dir>] new <name> [--description TEXT] [--trigger T]... [--alias A]... [--mode M]... [--invocation model|user]\n\nCreate skills/<name>/SKILL.md with canonical frontmatter. Refuses to overwrite an existing skill.");
+        println!("Usage: skb [--root <dir>] new <name> [--description TEXT] [--trigger T]... [--mode M]... [--invocation model|user]\n\nCreate skills/<name>/SKILL.md with canonical frontmatter. Refuses to overwrite an existing skill.");
         return 0;
     }
     let mut o = NewOpts::default();
@@ -236,7 +235,6 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
         let res: Result<(), String> = match a {
             "--description" => take(args, &mut i, a).map(|v| o.description = Some(v)),
             "--trigger" => take(args, &mut i, a).map(|v| o.triggers.push(v)),
-            "--alias" => take(args, &mut i, a).map(|v| o.aliases.push(v)),
             "--mode" => take(args, &mut i, a).map(|v| o.modes.push(v)),
             "--invocation" => take(args, &mut i, a).map(|v| o.invocation = Some(v)),
             _ if a.starts_with('-') => Err(format!("new: unknown option `{a}`")),
@@ -260,11 +258,6 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
     let invocation = o.invocation.unwrap_or_else(|| "model".into());
     if invocation != "model" && invocation != "user" {
         return fail("--invocation must be `model` or `user`");
-    }
-    for a in &o.aliases {
-        if !skb::model::is_kebab(a) {
-            return fail(&format!("alias `{a}` is not lowercase kebab-case"));
-        }
     }
     for m in &o.modes {
         if !skb::model::is_kebab(m) {
@@ -300,7 +293,6 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
         status: None,
         invocation: Some(invocation),
         triggers,
-        aliases: o.aliases,
         modes: o.modes.clone(),
         extra: Vec::new(),
     };
@@ -328,7 +320,7 @@ fn skill_json(skill: &skb::model::Skill, root: &Path) -> String {
     let meta = &skill.meta;
     let inv = meta.invocation_or_default();
     format!(
-        "{{\"dir\":{},\"name\":{},\"description\":{},\"version\":{},\"status\":{},\"invocation\":{},\"triggers\":{},\"aliases\":{},\"modes\":{},\"path\":{}}}",
+        "{{\"dir\":{},\"name\":{},\"description\":{},\"version\":{},\"status\":{},\"invocation\":{},\"triggers\":{},\"modes\":{},\"path\":{}}}",
         jstr(&skill.dir_name),
         jstr(&meta.name),
         jstr(&meta.description),
@@ -336,7 +328,6 @@ fn skill_json(skill: &skb::model::Skill, root: &Path) -> String {
         meta.status.as_deref().map(jstr).unwrap_or_else(|| "null".into()),
         jstr(inv),
         jarr(&meta.triggers),
-        jarr(&meta.aliases),
         jarr(&meta.modes),
         jstr(&rel(&skill.skill_file, root))
     )
@@ -388,7 +379,7 @@ fn cmd_list(root: &Option<PathBuf>, args: &[String]) -> i32 {
         eprintln!("no skills found");
         return 1;
     }
-    let rows: Vec<(String, String, String, String)> = suite
+    let rows: Vec<(String, String, String)> = suite
         .skills
         .iter()
         .map(|s| {
@@ -397,15 +388,9 @@ fn cmd_list(root: &Option<PathBuf>, args: &[String]) -> i32 {
             } else {
                 s.meta.modes.join(", ")
             };
-            let aliases = if s.meta.aliases.is_empty() {
-                "-".to_string()
-            } else {
-                s.meta.aliases.join(", ")
-            };
             (
                 s.dir_name.clone(),
                 modes,
-                aliases,
                 truncate(s.meta.description.trim(), 70),
             )
         })
@@ -422,20 +407,9 @@ fn cmd_list(root: &Option<PathBuf>, args: &[String]) -> i32 {
         .max()
         .unwrap_or(5)
         .max(5);
-    let w2 = rows
-        .iter()
-        .map(|r| r.2.chars().count())
-        .max()
-        .unwrap_or(7)
-        .max(7);
-    println!(
-        "{}  {}  {}  DESCRIPTION",
-        pad("NAME", w0),
-        pad("MODES", w1),
-        pad("ALIASES", w2)
-    );
-    for (n, m, a, d) in rows {
-        println!("{}  {}  {}  {}", pad(&n, w0), pad(&m, w1), pad(&a, w2), d);
+    println!("{}  {}  DESCRIPTION", pad("NAME", w0), pad("MODES", w1));
+    for (n, m, d) in rows {
+        println!("{}  {}  {}", pad(&n, w0), pad(&m, w1), d);
     }
     0
 }
@@ -487,7 +461,7 @@ fn cmd_show(root: &Option<PathBuf>, args: &[String]) -> i32 {
     if json {
         let meta = &skill.meta;
         println!(
-            "{{\"dir\":{},\"name\":{},\"description\":{},\"version\":{},\"status\":{},\"invocation\":{},\"triggers\":{},\"aliases\":{},\"modes\":{},\"path\":{},\"references\":{}}}",
+            "{{\"dir\":{},\"name\":{},\"description\":{},\"version\":{},\"status\":{},\"invocation\":{},\"triggers\":{},\"modes\":{},\"path\":{},\"references\":{}}}",
             jstr(&skill.dir_name),
             jstr(&meta.name),
             jstr(&meta.description),
@@ -495,7 +469,6 @@ fn cmd_show(root: &Option<PathBuf>, args: &[String]) -> i32 {
             meta.status.as_deref().map(jstr).unwrap_or_else(|| "null".into()),
             jstr(meta.invocation_or_default()),
             jarr(&meta.triggers),
-            jarr(&meta.aliases),
             jarr(&meta.modes),
             jstr(&rel(&skill.skill_file, &root)),
             jarr(&refs)
@@ -518,14 +491,6 @@ fn cmd_show(root: &Option<PathBuf>, args: &[String]) -> i32 {
             "(none)".into()
         } else {
             meta.modes.join(", ")
-        }
-    );
-    println!(
-        "aliases: {}",
-        if meta.aliases.is_empty() {
-            "(none)".into()
-        } else {
-            meta.aliases.join(", ")
         }
     );
     println!(
@@ -607,12 +572,11 @@ fn cmd_inspect(root: &Option<PathBuf>, args: &[String]) -> i32 {
             })
             .collect();
         println!(
-            "{{\"skill_file\":{},\"name\":{},\"description\":{},\"triggers\":{},\"aliases\":{},\"modes\":{},\"references\":{},\"scripts\":{},\"candidates\":[{}]}}",
+            "{{\"skill_file\":{},\"name\":{},\"description\":{},\"triggers\":{},\"modes\":{},\"references\":{},\"scripts\":{},\"candidates\":[{}]}}",
             jstr(&report.skill_file),
             jstr(&report.name),
             jstr(&report.description),
             jarr(&report.triggers),
-            jarr(&report.aliases),
             jarr(&report.modes),
             jarr(&report.references),
             jarr(&report.scripts),
@@ -629,14 +593,6 @@ fn cmd_inspect(root: &Option<PathBuf>, args: &[String]) -> i32 {
             "(none)".into()
         } else {
             report.triggers.join(", ")
-        }
-    );
-    println!(
-        "Aliases: {}",
-        if report.aliases.is_empty() {
-            "(none)".into()
-        } else {
-            report.aliases.join(", ")
         }
     );
     println!(

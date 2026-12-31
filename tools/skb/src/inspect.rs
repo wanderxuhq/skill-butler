@@ -15,7 +15,6 @@ pub struct InspectReport {
     pub name: String,
     pub description: String,
     pub triggers: Vec<String>,
-    pub aliases: Vec<String>,
     pub modes: Vec<String>,
     pub references: Vec<String>,
     pub scripts: Vec<String>,
@@ -121,15 +120,8 @@ pub fn inspect(root: &Path, source_arg: &str, limit: usize) -> Result<InspectRep
 
     let suite = load_suite(root);
     let s_triggers = lower_set(&meta.triggers);
-    let mut s_name_list = vec![meta.name.clone()];
-    s_name_list.extend(meta.aliases.clone());
-    let s_names = lower_set(&s_name_list);
-    let s_tokens = tokens(&format!(
-        "{} {} {}",
-        meta.description,
-        meta.triggers.join(" "),
-        meta.aliases.join(" ")
-    ));
+    let s_names = lower_set(&[meta.name.clone()]);
+    let s_tokens = tokens(&format!("{} {}", meta.description, meta.triggers.join(" ")));
     let mut candidates = Vec::new();
     for skill in &suite.skills {
         if skill.dir_name == ROUTER_SKILL {
@@ -137,14 +129,12 @@ pub fn inspect(root: &Path, source_arg: &str, limit: usize) -> Result<InspectRep
         }
         let mut score = 0i32;
         let mut signals = Vec::new();
-        let mut t_name_list = vec![skill.dir_name.clone(), skill.meta.name.clone()];
-        t_name_list.extend(skill.meta.aliases.clone());
-        let t_names = lower_set(&t_name_list);
+        let t_names = lower_set(&[skill.dir_name.clone(), skill.meta.name.clone()]);
         let name_hits: Vec<&String> = s_names.intersection(&t_names).collect();
         if !name_hits.is_empty() {
             score += 10 * name_hits.len() as i32;
             signals.push(format!(
-                "name/alias match: {}",
+                "name match: {}",
                 name_hits
                     .iter()
                     .map(|s| format!("`{s}`"))
@@ -200,7 +190,6 @@ pub fn inspect(root: &Path, source_arg: &str, limit: usize) -> Result<InspectRep
         name: meta.name,
         description: meta.description,
         triggers: meta.triggers,
-        aliases: meta.aliases,
         modes: meta.modes,
         references,
         scripts,

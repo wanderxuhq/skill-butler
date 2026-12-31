@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [review, code review, audit, 审查, 评审, 检查代码, 代码审查, 审计, 架构改进]
-aliases: [code-review, ponytail-review, ponytail-audit, improve-codebase-architecture, codebase-design, domain-modeling]
 modes: [change, senior, repo, architecture]
 ---
 

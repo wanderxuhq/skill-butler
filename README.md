@@ -44,23 +44,23 @@ bash install.sh --help
 
 - 入口 skill 是 `ss`。让 Agent 用 `ss` 选 skill，或直接描述任务；每次先读 `dist/skills/ss/references/catalog.md`，再选 **1 个主 skill**，最多带 **2 个后续**。
 - 优先级：用户明确点名 → 项目 `AGENTS.md` / `CLAUDE.md` → `rules.md` → 任务型 skill（编码/评审任务叠加 `coding-baseline`）→ 后续流程；候选分不清时只问一个问题。
-- 可直接点名 skill 或旧别名：`skill-butler` → `ss`，`grilling` / `grill-me` → `clarify`，`tdd` → `implement`，`code-review` → `review` 等。
+- 可直接点名 skill 名，例如 `clarify`、`plan`、`implement`、`review`。
 - 输出语言跟随用户。
 
 ## Skill 一览
 
-| skill | 用途 | 模式 | 别名 |
-|---|---|---|---|
-| `ss` | 入口路由 | — | `skill-butler` |
-| `coding-baseline` | 编码行为基线（最小完整改动、可验证目标、外科手术式修改） | lite / full / ultra / off | `ponytail`、`karpathy-guidelines` |
-| `clarify` | 写代码前问清需求/设计/工作流 | interview（默认）/ docs / workflow | `grilling`、`grill-me`、`grill-with-docs`、`loop-me` |
-| `plan` | 规格、票据、决策地图、issue 分诊 | spec（默认）/ tickets / wayfinder / triage | `to-spec`、`to-tickets`、`wayfinder`、`triage` |
-| `implement` | 实现任务、spec 或 test-first 开发 | task（默认）/ spec / test-first | `implement-spec`、`tdd` |
-| `diagnose` | 证据优先地诊断难 bug/性能回归 | — | `diagnosing-bugs` |
-| `review` | 审查改动、整仓质量或架构深化点 | change（默认）/ senior / repo / architecture | `code-review`、`ponytail-review`、`ponytail-audit`、`improve-codebase-architecture`、`codebase-design`、`domain-modeling` |
-| `understand` | 理解/解释/分析代码库影响（prompt-only） | graph（默认）/ ask / explain / diff / domain / onboard | `understand-chat`、`understand-explain`、`understand-diff`、`understand-domain`、`understand-onboard` |
-| `merge` | 把外部 skill 吸收进本套件（先讨论分类，确认后 apply） | propose（默认）/ apply | — |
-| `docs` | 写、重构、校验项目文档与 Agent 文档 | — | `writing-for-agents`、`perfect-docs` |
+| skill | 用途 | 模式 |
+|---|---|---|
+| `ss` | 入口路由 | — |
+| `coding-baseline` | 编码行为基线（最小完整改动、可验证目标、外科手术式修改） | lite / full / ultra / off |
+| `clarify` | 写代码前问清需求/设计/工作流 | interview（默认）/ docs / workflow |
+| `plan` | 规格、票据、决策地图、issue 分诊 | spec（默认）/ tickets / wayfinder / triage |
+| `implement` | 实现任务、spec 或 test-first 开发 | task（默认）/ spec / test-first |
+| `diagnose` | 证据优先地诊断难 bug/性能回归 | — |
+| `review` | 审查改动、整仓质量或架构深化点 | change（默认）/ senior / repo / architecture |
+| `understand` | 理解/解释/分析代码库影响（prompt-only） | graph（默认）/ ask / explain / diff / domain / onboard |
+| `merge` | 把外部 skill 吸收进本套件（先讨论分类，确认后 apply） | propose（默认）/ apply |
+| `docs` | 写、重构、校验项目文档与 Agent 文档 | — |
 
 共用规则在 `shared/`：`coding-principles.md`、`testing.md`、`review-standards.md`、`deep-module-vocab.md`、`domain-modeling.md`。
 
@@ -81,7 +81,7 @@ bash install.sh --help
 
 ```bash
 ./bin/skb new my-skill --description "..." --trigger "my skill"    # 新建 skill
-./bin/skb lint                                                      # 校验结构、引用、别名/trigger 冲突
+./bin/skb lint                                                      # 校验结构、引用、trigger 冲突
 ./bin/skb build                                                     # 生成 dist/ 和 catalog
 ./bin/skb doctor                                                    # 检查 dist 与 Agent 目录软链
 ./scripts/dev-link.sh                                               # 新增/删除 skill 后同步软链
@@ -112,7 +112,6 @@ name: my-skill                 # 必填，lowercase kebab-case，与目录名一
 description: "..."             # 必填，单行
 invocation: model              # 可选：model（默认）或 user
 triggers: [my skill, 我的技能] # model skill 必填且非空
-aliases: [old-name]            # 可选，kebab-case
 modes: [fast, careful]         # 可选，kebab-case，正文中需出现
 ---
 ```

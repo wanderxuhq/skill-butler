@@ -58,9 +58,6 @@ pub fn render_catalog(skills: &[Skill]) -> (String, usize) {
             s.dir_name,
             s.meta.description.trim()
         ));
-        if !s.meta.aliases.is_empty() {
-            out.push_str(&format!(" *(aliases: {})*", s.meta.aliases.join(", ")));
-        }
         out.push('\n');
     }
     out.push('\n');

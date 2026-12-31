@@ -49,7 +49,7 @@ fn base_fixture() -> TempRoot {
     skill(
         root,
         "alpha",
-        "name: alpha\ndescription: \"Alpha skill for design reviews.\"\ninvocation: model\ntriggers: [alpha, do alpha]\naliases: [old-alpha]\nmodes: [one]",
+        "name: alpha\ndescription: \"Alpha skill for design reviews.\"\ninvocation: model\ntriggers: [alpha, do alpha]\nmodes: [one]",
         "# alpha\n\none mode uses `references/guide.md` and `references/shared/rule.md`.\n",
     );
     write(
@@ -102,8 +102,6 @@ fn lint_ok_and_new_scaffold() {
             "Gamma skill",
             "--trigger",
             "gamma",
-            "--alias",
-            "old-gamma",
             "--mode",
             "fast",
         ],
@@ -112,7 +110,6 @@ fn lint_ok_and_new_scaffold() {
     let file = t.path.join("skills/gamma/SKILL.md");
     let text = fs::read_to_string(&file).unwrap();
     assert!(text.contains("name: gamma"));
-    assert!(text.contains("aliases: [old-gamma]"));
     assert!(text.contains("modes: [fast]"));
     assert!(text.contains("- **fast**: TODO"));
     assert!(!text.contains("version:"));
@@ -132,7 +129,7 @@ fn lint_reports_conflicts_missing_refs_and_orphans() {
     skill(
         &t.path,
         "beta",
-        "name: beta\ndescription: \"Beta skill for release notes.\"\ninvocation: model\ntriggers: [beta, alpha]\naliases: [alpha]",
+        "name: beta\ndescription: \"Beta skill for release notes.\"\ninvocation: model\ntriggers: [beta, alpha]",
         "# beta\n\nMissing `references/nope.md`.\n",
     );
     write(&t.path.join("skills/beta/references/orphan.md"), "orphan\n");
@@ -141,10 +138,6 @@ fn lint_reports_conflicts_missing_refs_and_orphans() {
     let err = stderr(&out);
     assert!(
         err.contains("trigger `alpha` also used by `alpha`") || err.contains("trigger `alpha`"),
-        "{err}"
-    );
-    assert!(
-        err.contains("alias `alpha` collides with skill name `alpha`"),
         "{err}"
     );
     assert!(
@@ -170,7 +163,6 @@ fn build_copies_shared_catalog_and_checks_drift() {
         .is_file());
     let catalog = fs::read_to_string(dist.join("skills/ss/references/catalog.md")).unwrap();
     assert!(catalog.contains("- **alpha** — Alpha skill"));
-    assert!(catalog.contains("*(aliases: old-alpha)*"));
     assert!(!catalog.contains("- **ss** —"));
     assert!(catalog.find("**alpha**").unwrap() < catalog.find("**beta**").unwrap());
 
@@ -211,7 +203,7 @@ fn inspect_finds_overlap_candidates_and_json() {
     let external = t.path.join("external-skill");
     write(
         &external.join("SKILL.md"),
-        "---\nname: old-alpha\ndescription: \"Alpha helper for design reviews\"\ninvocation: model\ntriggers: [alpha, review alpha]\naliases: [old-alpha]\n---\n\n# helper\n",
+        "---\nname: alpha\ndescription: \"Alpha helper for design reviews\"\ninvocation: model\ntriggers: [alpha, review alpha]\n---\n\n# helper\n",
     );
     write(&external.join("scripts/helper.py"), "print('x')\n");
     let out = skb(&t.path, &["inspect", external.to_str().unwrap()]);
@@ -220,7 +212,7 @@ fn inspect_finds_overlap_candidates_and_json() {
     assert!(text.contains("Source:"), "{text}");
     assert!(text.contains("Scripts: scripts/helper.py"), "{text}");
     assert!(text.contains("1. alpha (score"), "{text}");
-    assert!(text.contains("name/alias match"), "{text}");
+    assert!(text.contains("name match"), "{text}");
     assert!(text.contains("shared triggers"), "{text}");
 
     let out = skb(&t.path, &["inspect", external.to_str().unwrap(), "--json"]);

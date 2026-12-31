@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [understand, explain, codebase, knowledge graph, onboard, onboarding, diff, impact, 理解代码, 代码库, 解释, 解释代码, 架构, 知识图谱, 影响分析]
-aliases: [understand-chat, understand-explain, understand-diff, understand-domain, understand-onboard]
 modes: [graph, ask, explain, diff, domain, onboard]
 ---
 

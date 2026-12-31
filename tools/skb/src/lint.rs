@@ -177,30 +177,6 @@ fn validate_skill(root: &Path, skill: &Skill, diags: &mut Vec<Diagnostic>) {
         }
     }
 
-    let mut seen_aliases = BTreeSet::new();
-    for a in &meta.aliases {
-        let norm = a.trim().to_lowercase();
-        if !is_kebab(&norm) {
-            diags.push(Diagnostic::error(
-                &path,
-                None,
-                format!("alias `{a}` must be lowercase kebab-case"),
-            ));
-        } else if !seen_aliases.insert(norm.clone()) {
-            diags.push(Diagnostic::error(
-                &path,
-                None,
-                format!("duplicate alias `{a}` in this skill"),
-            ));
-        } else if norm == meta.name.to_lowercase() {
-            diags.push(Diagnostic::error(
-                &path,
-                None,
-                format!("alias `{a}` repeats the skill name"),
-            ));
-        }
-    }
-
     let mut seen_modes = BTreeSet::new();
     let body_lower = skill.body.to_lowercase();
     for m in &meta.modes {
@@ -249,9 +225,8 @@ pub fn lint_suite(suite: &LoadedSuite) -> Vec<Diagnostic> {
         validate_skill(&suite.root, skill, &mut diags);
     }
 
-    // Cross-skill checks: names, aliases, triggers.
+    // Cross-skill checks: names and triggers.
     let mut name_owner: BTreeMap<String, String> = BTreeMap::new();
-    let mut alias_owner: BTreeMap<String, (String, String)> = BTreeMap::new(); // alias -> (owner, original)
     for skill in &suite.skills {
         let n = skill.meta.name.trim().to_lowercase();
         if !n.is_empty() {
@@ -260,34 +235,6 @@ pub fn lint_suite(suite: &LoadedSuite) -> Vec<Diagnostic> {
                     rel(&skill.skill_file, &suite.root),
                     None,
                     format!("skill name `{n}` also used by `{prev}`"),
-                ));
-            }
-        }
-        for alias in &skill.meta.aliases {
-            let a = alias.trim().to_lowercase();
-            if a.is_empty() {
-                continue;
-            }
-            if let Some((prev, _)) = alias_owner.get(&a) {
-                if prev != &skill.dir_name {
-                    diags.push(Diagnostic::error(
-                        rel(&skill.skill_file, &suite.root),
-                        None,
-                        format!("alias `{alias}` also used by `{prev}`"),
-                    ));
-                }
-            } else {
-                alias_owner.insert(a, (skill.dir_name.clone(), alias.clone()));
-            }
-        }
-    }
-    for (alias, (owner, _)) in &alias_owner {
-        if let Some(name_owner_of) = name_owner.get(alias) {
-            if name_owner_of != owner {
-                diags.push(Diagnostic::error(
-                    format!("skills/{owner}/SKILL.md"),
-                    None,
-                    format!("alias `{alias}` collides with skill name `{name_owner_of}`"),
                 ));
             }
         }
@@ -314,21 +261,11 @@ pub fn lint_suite(suite: &LoadedSuite) -> Vec<Diagnostic> {
             } else {
                 trigger_owner.insert(norm.clone(), (skill.dir_name.clone(), t.clone()));
             }
-            if let Some((owner, original)) = alias_owner.get(&norm) {
-                if owner != &skill.dir_name {
-                    diags.push(Diagnostic::error(
-                        &path,
-                        None,
-                        format!("trigger `{t}` collides with alias `{original}` of `{owner}`"),
-                    ));
-                }
-            }
         }
     }
 
     diags
 }
-
 pub fn lint_report(root: &Path) -> LintReport {
     let suite = load_suite(root);
     let diagnostics = lint_suite(&suite);

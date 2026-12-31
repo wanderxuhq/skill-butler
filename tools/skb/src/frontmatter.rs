@@ -12,7 +12,6 @@ pub struct Meta {
     pub status: Option<String>,
     pub invocation: Option<String>,
     pub triggers: Vec<String>,
-    pub aliases: Vec<String>,
     pub modes: Vec<String>,
     pub extra: Vec<(String, String)>,
 }
@@ -171,7 +170,7 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
                     _ => {}
                 }
             }
-            "triggers" | "aliases" | "modes" => {
+            "triggers" | "modes" => {
                 if !value.starts_with('[') || !value.ends_with(']') {
                     return Err((
                         Some(lineno),
@@ -181,7 +180,6 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
                 let parsed = parse_array(value, lineno)?;
                 match key {
                     "triggers" => meta.triggers = parsed,
-                    "aliases" => meta.aliases = parsed,
                     "modes" => meta.modes = parsed,
                     _ => {}
                 }
@@ -251,16 +249,6 @@ pub fn render(meta: &Meta) -> String {
                 .join(", ")
         ));
     }
-    if !meta.aliases.is_empty() {
-        out.push_str(&format!(
-            "aliases: [{}]\n",
-            meta.aliases
-                .iter()
-                .map(|s| array_item(s))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
-    }
     if !meta.modes.is_empty() {
         out.push_str(&format!(
             "modes: [{}]\n",
@@ -281,12 +269,11 @@ mod tests {
 
     #[test]
     fn parses_flat_frontmatter() {
-        let text = "---\nname: demo\ndescription: \"Hello: world\"\ninvocation: model\ntriggers: [  a , b c , 用例 ]\naliases: [old-name]\nmodes: [one, two]\n---\n\n# Demo\n";
+        let text = "---\nname: demo\ndescription: \"Hello: world\"\ninvocation: model\ntriggers: [  a , b c , 用例 ]\nmodes: [one, two]\n---\n\n# Demo\n";
         let (meta, body) = parse(text).unwrap();
         assert_eq!(meta.name, "demo");
         assert_eq!(meta.description, "Hello: world");
         assert_eq!(meta.triggers, vec!["a", "b c", "用例"]);
-        assert_eq!(meta.aliases, vec!["old-name"]);
         assert_eq!(meta.modes, vec!["one", "two"]);
         assert!(body.contains("# Demo"));
     }
@@ -305,7 +292,6 @@ mod tests {
             description: "has \"quotes\" and: colons".into(),
             invocation: Some("model".into()),
             triggers: vec!["a".into(), "two words".into()],
-            aliases: vec!["old".into()],
             modes: vec!["m".into()],
             ..Default::default()
         };
@@ -313,7 +299,6 @@ mod tests {
         let (parsed, _) = parse(&format!("{rendered}\n")).unwrap();
         assert_eq!(parsed.description, meta.description);
         assert_eq!(parsed.triggers, meta.triggers);
-        assert_eq!(parsed.aliases, meta.aliases);
         assert_eq!(parsed.modes, meta.modes);
     }
 }

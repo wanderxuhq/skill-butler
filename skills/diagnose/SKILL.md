@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [diagnose, debug, bug, crash, failing, error, 调试, 报错, 崩溃, 故障, 排查, 修 bug, 修复缺陷]
-aliases: [diagnosing-bugs]
 ---
 
 # diagnose

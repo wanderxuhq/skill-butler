@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [baseline, coding baseline, ponytail, karpathy, yagni, simplest solution, 写代码准则, 懒人, 最小改动, 过度设计]
-aliases: [ponytail, karpathy-guidelines]
 ---
 
 # coding-baseline

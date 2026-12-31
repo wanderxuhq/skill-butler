@@ -14,7 +14,7 @@ Use this as discussion material with the user, not an automatic decision table. 
 
 | Option | When it fits | What changes |
 |---|---|---|
-| `duplicate` | Same deliverable, trigger moment, and completion as an existing skill | No new skill. Port only missing concrete rules or edge cases into that skill's `references/` or `shared/`; keep the upstream name as an alias |
+| `duplicate` | Same deliverable, trigger moment, and completion as an existing skill | No new skill. Port only missing concrete rules or edge cases into that skill's `references/` or `shared/` |
 | `extend existing` | Same deliverable and owner, but the source adds triggers, rules, or edge cases that belong in the existing skill | Update that skill's description, triggers, or references; no new mode |
 | `mode of existing` | Same responsibility or stage, but a different output shape or process (for example `plan`'s spec vs tickets, or `implement`'s test-first loop) | Add a mode to that skill's `SKILL.md` (`modes`) and details under `references/` |
 | `shared rule` | A cross-cutting principle or rule rather than a task skill | Add to `shared/` and reference it from the skills that need it |
@@ -27,7 +27,7 @@ Use this as discussion material with the user, not an automatic decision table. 
 - **Cross-cutting principles go to `shared/`.** Vocabulary, review standards, coding principles, testing rules, and domain modeling are referenced by several skills; they do not become standalone skills.
 - **Default to keeping the suite small.** One-off setup or configuration skills, CLI tools, visualization-only skills, pure writing workflows, and user rituals with no distinct task deliverable default to `reference only` or `reject` unless the user explicitly wants them in scope.
 - **A new skill must clear a high bar.** It needs a distinct deliverable, independent completion criteria, expected reuse, and a clear answer to "why can't this be a mode of an existing skill without making that skill unfocused?" Its triggers must be its own.
-- **Aliases preserve known names.** Keep the upstream name as an alias when users already know it; keep one owner per trigger branch.
+- **One owner per trigger branch.**
 - **Don't refactor existing skills in an incoming merge** unless the user asks; report overlaps you notice instead.
 
 ## How to discuss
@@ -36,7 +36,7 @@ Use this as discussion material with the user, not an automatic decision table. 
 - Finding facts is your job (read the files, tools, environment; use an explorer/sub-agent for large lookups). Decisions belong to the user.
 - Never decide `duplicate` or `mode` just because the responsibilities sound similar; the user confirms.
 - If two options remain plausible, name both, give the trade-off (files added, trigger overlap, maintenance cost), and recommend one.
-- Always surface new trigger phrases, the alias to keep, any script or dependency, and what would be dropped from the upstream skill.
+- Always surface new trigger phrases, any script or dependency, and what would be dropped from the upstream skill.
 
 ## Guardrails
 

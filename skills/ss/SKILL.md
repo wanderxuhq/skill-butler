@@ -4,8 +4,7 @@ description: "Route a task to the right skill in this bundled suite. Use ss befo
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [ss, skill-butler, which skill, 该用哪个 skill, 用什么 skill, 选哪个 skill, route skill]
-aliases: [skill-butler]
+triggers: [ss, which skill, 该用哪个 skill, 用什么 skill, 选哪个 skill, route skill]
 ---
 
 # ss
@@ -20,7 +19,7 @@ Read `references/catalog.md` (generated from the current source skills; do not r
 
 Priority, highest first:
 
-1. **Explicit user request**: the user names a skill or command → use it directly. Old names merged into a new skill are listed as `aliases` in the catalog; treat a named alias as that skill.
+1. **Explicit user request**: the user names a skill or command → use it directly.
 2. **Project conventions**: `AGENTS.md` / `CLAUDE.md` rules.
 3. **Custom rules**: if `$HOME/.config/skill-butler/rules.md` (or `$XDG_CONFIG_HOME/skill-butler/rules.md`) exists, read it; ignore blank lines and comments. Long-term preferences there override the default choices below, but still rank below the user's explicit request and project conventions.
 4. **Task-specific skill > generic workflow skill**: pick the skill that directly produces the deliverable. Keep **one primary skill**; if two compete, say in one line why the other was not picked.

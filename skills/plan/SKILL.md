@@ -5,7 +5,6 @@ version: 1.0.0
 status: stable
 invocation: model
 triggers: [plan, spec, ticket, tickets, wayfinder, triage, 规格, 计划, 拆解, 拆任务, 排期, 分诊]
-aliases: [to-spec, to-tickets, wayfinder, triage]
 modes: [spec, tickets, wayfinder, triage]
 ---
 

@@ -42,13 +42,13 @@ Use `clarify` in **interview** mode (design-tree frontier rounds): when several 
 
 ## 3. Propose the merge plan
 
-Use `references/proposal-template.md`. The proposal states the agreed classification, alternatives considered, target skill/mode, what to keep vs drop from upstream, trigger/alias/mode/shared changes, files and docs to change, tests to add, and open questions. In `propose` mode, stop here. In `apply` mode, do not touch files until the user explicitly confirms the proposal (for example "按这个方案改" or "直接合并"). If the user only asks to merge without approving the classification, stop at the proposal.
+Use `references/proposal-template.md`. The proposal states the agreed classification, alternatives considered, target skill/mode, what to keep vs drop from upstream, trigger/mode/shared changes, files and docs to change, tests to add, and open questions. In `propose` mode, stop here. In `apply` mode, do not touch files until the user explicitly confirms the proposal (for example "按这个方案改" or "直接合并"). If the user only asks to merge without approving the classification, stop at the proposal.
 
 ## 4. Apply (after confirmation only)
 
 - Keep `SKILL.md` short; put details in the skill's `references/`. Use `shared/` for rules used by more than one skill (reference them via concrete files such as `references/shared/coding-principles.md`).
 - Write `description` as distinct trigger branches; never reuse synonyms owned by another skill or add generic single-word triggers. Register new modes in `modes`.
-- Keep upstream names users know as `aliases`. Keep one owner per trigger branch.
+- Keep one owner per trigger branch.
 - Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents.
 - No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
 - Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
@@ -57,7 +57,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 
 ## 5. Verify and review
 
-1. For new or changed triggers and aliases, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, and make sure `bin/skb lint` reports no name/alias/trigger conflicts.
+1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, and make sure `bin/skb lint` reports no name/trigger conflicts.
 2. Run from the repo root:
 
    ```bash
@@ -66,7 +66,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
    bin/skb doctor   # when the suite is linked into agent dirs
    ```
 
-   Fix trigger/alias conflicts in the source; do not weaken checks. Use `bin/skb inspect <path>` to get overlap candidates and `cargo test --manifest-path tools/skb/Cargo.toml` when changing `skb` itself.
+   Fix trigger conflicts in the source; do not weaken checks. Use `bin/skb inspect <path>` to get overlap candidates and `cargo test --manifest-path tools/skb/Cargo.toml` when changing `skb` itself.
 3. Review the diff with `review` (change mode): the confirmed proposal is the Spec axis, and the suite conventions plus existing docs are the Standards axis. Fix real findings.
 4. Update the README skill table or description when behavior changes. Do not commit or push unless the user asks.
 
