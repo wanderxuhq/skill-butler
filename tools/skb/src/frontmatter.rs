@@ -56,7 +56,10 @@ fn parse_scalar(raw: &str, line: usize) -> Result<String, (Option<usize>, String
                     Some('n') => out.push('\n'),
                     Some('t') => out.push('\t'),
                     Some(other) => {
-                        return Err((Some(line), format!("unsupported escape \\{other} in quoted value")));
+                        return Err((
+                            Some(line),
+                            format!("unsupported escape \\{other} in quoted value"),
+                        ));
                     }
                     None => return Err((Some(line), "unterminated escape in quoted value".into())),
                 },
@@ -71,7 +74,10 @@ fn parse_scalar(raw: &str, line: usize) -> Result<String, (Option<usize>, String
             return Err((Some(line), "unterminated double-quoted value".into()));
         }
         if !chars.as_str().trim().is_empty() {
-            return Err((Some(line), "unexpected characters after closing quote".into()));
+            return Err((
+                Some(line),
+                "unexpected characters after closing quote".into(),
+            ));
         }
         return Ok(out);
     }
@@ -88,9 +94,15 @@ fn parse_scalar(raw: &str, line: usize) -> Result<String, (Option<usize>, String
 /// Parse a full SKILL.md document. Returns metadata and the body after frontmatter.
 pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
     let cleaned = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let lines: Vec<&str> = cleaned.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
+    let lines: Vec<&str> = cleaned
+        .split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .collect();
     if lines.first().map(|l| l.trim()) != Some("---") {
-        return Err((Some(1), "missing opening frontmatter delimiter `---`".into()));
+        return Err((
+            Some(1),
+            "missing opening frontmatter delimiter `---`".into(),
+        ));
     }
     let mut end = None;
     for (i, line) in lines.iter().enumerate().skip(1) {
@@ -100,7 +112,10 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
         }
     }
     let Some(end) = end else {
-        return Err((Some(1), "missing closing frontmatter delimiter `---`".into()));
+        return Err((
+            Some(1),
+            "missing closing frontmatter delimiter `---`".into(),
+        ));
     };
 
     let mut meta = Meta::default();
@@ -114,14 +129,22 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
         if line.starts_with(' ') || line.starts_with('\t') {
             return Err((
                 Some(lineno),
-                "indented/multiline YAML values are not supported; keep each field on one line".into(),
+                "indented/multiline YAML values are not supported; keep each field on one line"
+                    .into(),
             ));
         }
         let Some(colon) = line.find(':') else {
-            return Err((Some(lineno), format!("expected `key: value`, got `{trimmed}`")));
+            return Err((
+                Some(lineno),
+                format!("expected `key: value`, got `{trimmed}`"),
+            ));
         };
         let key = line[..colon].trim();
-        if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        if key.is_empty()
+            || !key
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
             return Err((Some(lineno), format!("invalid frontmatter key `{key}`")));
         }
         if !seen.insert(key.to_string()) {
@@ -129,7 +152,10 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
         }
         let raw_value = line[colon + 1..].trim();
         if raw_value.is_empty() {
-            return Err((Some(lineno), format!("empty value for `{key}` (multi-line values are not supported)")));
+            return Err((
+                Some(lineno),
+                format!("empty value for `{key}` (multi-line values are not supported)"),
+            ));
         }
         let value = raw_value;
 
@@ -147,7 +173,10 @@ pub fn parse(text: &str) -> Result<(Meta, String), (Option<usize>, String)> {
             }
             "triggers" | "aliases" | "modes" => {
                 if !value.starts_with('[') || !value.ends_with(']') {
-                    return Err((Some(lineno), format!("`{key}` must be an inline array like [a, b]")));
+                    return Err((
+                        Some(lineno),
+                        format!("`{key}` must be an inline array like [a, b]"),
+                    ));
                 }
                 let parsed = parse_array(value, lineno)?;
                 match key {
@@ -189,7 +218,12 @@ fn quote(value: &str) -> String {
 }
 
 fn array_item(value: &str) -> String {
-    if value.contains(',') || value.contains('[') || value.contains(']') || value.starts_with(' ') || value.ends_with(' ') {
+    if value.contains(',')
+        || value.contains('[')
+        || value.contains(']')
+        || value.starts_with(' ')
+        || value.ends_with(' ')
+    {
         quote(value)
     } else {
         value.to_string()
@@ -208,13 +242,34 @@ pub fn render(meta: &Meta) -> String {
     }
     out.push_str(&format!("invocation: {}\n", meta.invocation_or_default()));
     if !meta.triggers.is_empty() {
-        out.push_str(&format!("triggers: [{}]\n", meta.triggers.iter().map(|s| array_item(s)).collect::<Vec<_>>().join(", ")));
+        out.push_str(&format!(
+            "triggers: [{}]\n",
+            meta.triggers
+                .iter()
+                .map(|s| array_item(s))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     if !meta.aliases.is_empty() {
-        out.push_str(&format!("aliases: [{}]\n", meta.aliases.iter().map(|s| array_item(s)).collect::<Vec<_>>().join(", ")));
+        out.push_str(&format!(
+            "aliases: [{}]\n",
+            meta.aliases
+                .iter()
+                .map(|s| array_item(s))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     if !meta.modes.is_empty() {
-        out.push_str(&format!("modes: [{}]\n", meta.modes.iter().map(|s| array_item(s)).collect::<Vec<_>>().join(", ")));
+        out.push_str(&format!(
+            "modes: [{}]\n",
+            meta.modes
+                .iter()
+                .map(|s| array_item(s))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     out.push_str("---\n");
     out

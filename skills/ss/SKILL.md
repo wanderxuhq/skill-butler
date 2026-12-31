@@ -1,13 +1,14 @@
 ---
-name: skill-butler
-description: "Route a task to the right skill in this bundled suite. Use before starting a non-trivial task or whenever unsure which skill fits; read references/catalog.md and pick one primary skill plus at most two follow-ups."
+name: ss
+description: "Route a task to the right skill in this bundled suite. Use ss before starting a non-trivial task or whenever unsure which skill fits; read references/catalog.md and pick one primary skill plus at most two follow-ups."
 version: 1.0.0
 status: stable
 invocation: model
-triggers: [skill-butler, which skill, 该用哪个 skill, 用什么 skill, 选哪个 skill, route skill]
+triggers: [ss, skill-butler, which skill, 该用哪个 skill, 用什么 skill, 选哪个 skill, route skill]
+aliases: [skill-butler]
 ---
 
-# skill-butler
+# ss
 
 You are the router for this bundled skill suite. Reply in the user's language. Keep skill names, paths, and commands unchanged.
 

@@ -31,7 +31,10 @@ fn write(path: &Path, text: &str) {
 }
 
 fn skill(root: &Path, dir: &str, frontmatter: &str, body: &str) {
-    write(&root.join("skills").join(dir).join("SKILL.md"), &format!("---\n{frontmatter}\n---\n\n{body}\n"));
+    write(
+        &root.join("skills").join(dir).join("SKILL.md"),
+        &format!("---\n{frontmatter}\n---\n\n{body}\n"),
+    );
 }
 
 fn base_fixture() -> TempRoot {
@@ -39,9 +42,9 @@ fn base_fixture() -> TempRoot {
     let root = &t.path;
     skill(
         root,
-        "skill-butler",
-        "name: skill-butler\ndescription: \"Route tasks to suite skills.\"\ninvocation: model\ntriggers: [skill-butler]",
-        "# skill-butler\n",
+        "ss",
+        "name: ss\ndescription: \"Route tasks to suite skills.\"\ninvocation: model\ntriggers: [ss]",
+        "# ss\n",
     );
     skill(
         root,
@@ -49,8 +52,14 @@ fn base_fixture() -> TempRoot {
         "name: alpha\ndescription: \"Alpha skill for design reviews.\"\ninvocation: model\ntriggers: [alpha, do alpha]\naliases: [old-alpha]\nmodes: [one]",
         "# alpha\n\none mode uses `references/guide.md` and `references/shared/rule.md`.\n",
     );
-    write(&root.join("skills/alpha/references/guide.md"), "See `references/shared/nested.md`.\n");
-    write(&root.join("shared/rule.md"), "Rule.\nSee `references/shared/nested.md`.\n");
+    write(
+        &root.join("skills/alpha/references/guide.md"),
+        "See `references/shared/nested.md`.\n",
+    );
+    write(
+        &root.join("shared/rule.md"),
+        "Rule.\nSee `references/shared/nested.md`.\n",
+    );
     write(&root.join("shared/nested.md"), "Nested rule.\n");
     skill(
         root,
@@ -62,7 +71,12 @@ fn base_fixture() -> TempRoot {
 }
 
 fn skb(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_skb")).arg("--root").arg(root).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_skb"))
+        .arg("--root")
+        .arg(root)
+        .args(args)
+        .output()
+        .unwrap()
 }
 
 fn stdout(o: &Output) -> String {
@@ -81,7 +95,18 @@ fn lint_ok_and_new_scaffold() {
 
     let out = skb(
         &t.path,
-        &["new", "gamma", "--description", "Gamma skill", "--trigger", "gamma", "--alias", "old-gamma", "--mode", "fast"],
+        &[
+            "new",
+            "gamma",
+            "--description",
+            "Gamma skill",
+            "--trigger",
+            "gamma",
+            "--alias",
+            "old-gamma",
+            "--mode",
+            "fast",
+        ],
     );
     assert!(out.status.success(), "{}", stderr(&out));
     let file = t.path.join("skills/gamma/SKILL.md");
@@ -114,9 +139,18 @@ fn lint_reports_conflicts_missing_refs_and_orphans() {
     let out = skb(&t.path, &["lint"]);
     assert!(!out.status.success());
     let err = stderr(&out);
-    assert!(err.contains("trigger `alpha` also used by `alpha`") || err.contains("trigger `alpha`"), "{err}");
-    assert!(err.contains("alias `alpha` collides with skill name `alpha`"), "{err}");
-    assert!(err.contains("referenced file not found: references/nope.md"), "{err}");
+    assert!(
+        err.contains("trigger `alpha` also used by `alpha`") || err.contains("trigger `alpha`"),
+        "{err}"
+    );
+    assert!(
+        err.contains("alias `alpha` collides with skill name `alpha`"),
+        "{err}"
+    );
+    assert!(
+        err.contains("referenced file not found: references/nope.md"),
+        "{err}"
+    );
     assert!(err.contains("unreferenced file under references/"), "{err}");
 }
 
@@ -128,12 +162,16 @@ fn build_copies_shared_catalog_and_checks_drift() {
     assert!(stdout(&out).contains("build: ok (3 skills, 2 catalog entries)"));
 
     let dist = t.path.join("dist");
-    assert!(dist.join("skills/alpha/references/shared/rule.md").is_file());
-    assert!(dist.join("skills/alpha/references/shared/nested.md").is_file());
-    let catalog = fs::read_to_string(dist.join("skills/skill-butler/references/catalog.md")).unwrap();
+    assert!(dist
+        .join("skills/alpha/references/shared/rule.md")
+        .is_file());
+    assert!(dist
+        .join("skills/alpha/references/shared/nested.md")
+        .is_file());
+    let catalog = fs::read_to_string(dist.join("skills/ss/references/catalog.md")).unwrap();
     assert!(catalog.contains("- **alpha** — Alpha skill"));
     assert!(catalog.contains("*(aliases: old-alpha)*"));
-    assert!(!catalog.contains("- **skill-butler** —"));
+    assert!(!catalog.contains("- **ss** —"));
     assert!(catalog.find("**alpha**").unwrap() < catalog.find("**beta**").unwrap());
 
     let check = skb(&t.path, &["build", "--check"]);
@@ -141,18 +179,30 @@ fn build_copies_shared_catalog_and_checks_drift() {
     assert!(stdout(&check).contains("up to date"));
 
     // Source change without rebuild -> drift.
-    write(&t.path.join("skills/alpha/references/guide.md"), "changed\n");
+    write(
+        &t.path.join("skills/alpha/references/guide.md"),
+        "changed\n",
+    );
     let check = skb(&t.path, &["build", "--check"]);
     assert!(!check.status.success());
     assert!(stderr(&check).contains("out of date"), "{}", stderr(&check));
 
     // Invalid source must keep the previous dist intact.
-    let old_catalog = fs::read_to_string(dist.join("skills/skill-butler/references/catalog.md")).unwrap();
-    write(&t.path.join("skills/beta/SKILL.md"), "---\nname: beta\ndescription: \"\"\ninvocation: model\ntriggers: []\n---\n");
+    let old_catalog = fs::read_to_string(dist.join("skills/ss/references/catalog.md")).unwrap();
+    write(
+        &t.path.join("skills/beta/SKILL.md"),
+        "---\nname: beta\ndescription: \"\"\ninvocation: model\ntriggers: []\n---\n",
+    );
     let out = skb(&t.path, &["build"]);
     assert!(!out.status.success());
-    assert_eq!(fs::read_to_string(dist.join("skills/skill-butler/references/catalog.md")).unwrap(), old_catalog);
-    assert!(!t.path.join(format!(".skb-dist-tmp-{}", std::process::id())).exists());
+    assert_eq!(
+        fs::read_to_string(dist.join("skills/ss/references/catalog.md")).unwrap(),
+        old_catalog
+    );
+    assert!(!t
+        .path
+        .join(format!(".skb-dist-tmp-{}", std::process::id()))
+        .exists());
 }
 
 #[test]
@@ -188,7 +238,11 @@ fn list_show_and_doctor() {
     assert!(stdout(&out).contains("\"dir\":\"alpha\""));
     let out = skb(&t.path, &["show", "alpha", "--json"]);
     assert!(out.status.success(), "{}", stderr(&out));
-    assert!(stdout(&out).contains("\"references\":[\"references/guide.md\"]"), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("\"references\":[\"references/guide.md\"]"),
+        "{}",
+        stdout(&out)
+    );
 
     let out = skb(&t.path, &["build"]);
     assert!(out.status.success(), "{}", stderr(&out));
@@ -196,7 +250,7 @@ fn list_show_and_doctor() {
     let target = t.path.join("agent-skills");
     fs::create_dir_all(&target).unwrap();
     let dist_skills = t.path.join("dist/skills");
-    for name in ["skill-butler", "alpha", "beta"] {
+    for name in ["ss", "alpha", "beta"] {
         #[cfg(unix)]
         std::os::unix::fs::symlink(dist_skills.join(name), target.join(name)).unwrap();
     }
@@ -207,7 +261,11 @@ fn list_show_and_doctor() {
     // Missing + stale links are reported.
     fs::remove_file(target.join("beta")).unwrap();
     #[cfg(unix)]
-    std::os::unix::fs::symlink(dist_skills.join("removed-skill"), target.join("removed-skill")).unwrap();
+    std::os::unix::fs::symlink(
+        dist_skills.join("removed-skill"),
+        target.join("removed-skill"),
+    )
+    .unwrap();
     let out = skb(&t.path, &["doctor", "--target", target.to_str().unwrap()]);
     assert!(!out.status.success());
     let text = stdout(&out);

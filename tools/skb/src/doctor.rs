@@ -39,13 +39,19 @@ impl DoctorReport {
             return false;
         }
         self.targets.iter().all(|t| {
-            t.ok == self.skills && t.missing.is_empty() && t.foreign.is_empty() && t.dangling.is_empty() && t.stale.is_empty()
+            t.ok == self.skills
+                && t.missing.is_empty()
+                && t.foreign.is_empty()
+                && t.dangling.is_empty()
+                && t.stale.is_empty()
         })
     }
 }
 
 pub fn default_targets() -> Result<Vec<PathBuf>, String> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).ok_or("HOME is not set")?;
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or("HOME is not set")?;
     let mut out = vec![home.join(".agents/skills")];
     if home.join(".claude").is_dir() {
         out.push(home.join(".claude/skills"));
@@ -66,7 +72,11 @@ fn classify(link: &Path, target: &Path, expected: &Path, dist_skills: &Path) -> 
     let Ok(raw) = fs::read_link(link) else {
         return "dangling";
     };
-    let raw_abs = if raw.is_absolute() { raw.clone() } else { target.join(&raw) };
+    let raw_abs = if raw.is_absolute() {
+        raw.clone()
+    } else {
+        target.join(&raw)
+    };
     if raw_abs == expected {
         return if expected.exists() { "ok" } else { "dangling" };
     }
@@ -113,16 +123,28 @@ fn check_target(target: &Path, root: &Path, skill_names: &[String]) -> TargetSta
         let mut extra_stale = BTreeSet::new();
         for entry in rd.flatten() {
             let p = entry.path();
-            let Ok(meta) = fs::symlink_metadata(&p) else { continue };
+            let Ok(meta) = fs::symlink_metadata(&p) else {
+                continue;
+            };
             if !meta.file_type().is_symlink() {
                 continue;
             }
-            let Some(name) = p.file_name().and_then(|n| n.to_str()).map(|s| s.to_string()) else { continue };
+            let Some(name) = p
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(|s| s.to_string())
+            else {
+                continue;
+            };
             if names.contains(name.as_str()) {
                 continue;
             }
             if let Ok(raw) = fs::read_link(&p) {
-                let raw_abs = if raw.is_absolute() { raw } else { target.join(raw) };
+                let raw_abs = if raw.is_absolute() {
+                    raw
+                } else {
+                    target.join(raw)
+                };
                 if raw_abs.starts_with(&dist_skills) {
                     extra_stale.insert(name);
                 }
@@ -163,7 +185,10 @@ pub fn doctor(root: &Path, targets: Vec<PathBuf>) -> DoctorReport {
             Err(BuildError::Io(_)) => DistState::Skipped,
         }
     };
-    let targets = targets.into_iter().map(|t| check_target(&t, root, &skill_names)).collect();
+    let targets = targets
+        .into_iter()
+        .map(|t| check_target(&t, root, &skill_names))
+        .collect();
     DoctorReport {
         skills: lint.skills,
         lint_errors: lint.errors,

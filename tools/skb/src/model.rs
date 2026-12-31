@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub const ROUTER_SKILL: &str = "ss";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
     Error,
@@ -19,10 +21,24 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     pub fn error(path: impl Into<String>, line: Option<usize>, message: impl Into<String>) -> Self {
-        Self { level: Level::Error, path: path.into(), line, message: message.into() }
+        Self {
+            level: Level::Error,
+            path: path.into(),
+            line,
+            message: message.into(),
+        }
     }
-    pub fn warning(path: impl Into<String>, line: Option<usize>, message: impl Into<String>) -> Self {
-        Self { level: Level::Warning, path: path.into(), line, message: message.into() }
+    pub fn warning(
+        path: impl Into<String>,
+        line: Option<usize>,
+        message: impl Into<String>,
+    ) -> Self {
+        Self {
+            level: Level::Warning,
+            path: path.into(),
+            line,
+            message: message.into(),
+        }
     }
     pub fn render(&self) -> String {
         let tag = match self.level {
@@ -53,14 +69,19 @@ pub struct LoadedSuite {
 }
 
 pub fn rel(path: &Path, root: &Path) -> String {
-    path.strip_prefix(root).unwrap_or(path).display().to_string().replace('\\', "/")
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string()
+        .replace('\\', "/")
 }
 
 pub fn is_kebab(s: &str) -> bool {
     if s.is_empty() || s.starts_with('-') || s.ends_with('-') || s.contains("--") {
         return false;
     }
-    s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    s.bytes()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 pub fn find_root(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -69,9 +90,13 @@ pub fn find_root(explicit: Option<&Path>) -> Result<PathBuf, String> {
         if c.join("skills").is_dir() {
             return Ok(c);
         }
-        return Err(format!("{} is not a skill-butler repo root (missing skills/)", c.display()));
+        return Err(format!(
+            "{} is not a skill-butler repo root (missing skills/)",
+            c.display()
+        ));
     }
-    let mut cur = std::env::current_dir().map_err(|e| format!("cannot read current directory: {e}"))?;
+    let mut cur =
+        std::env::current_dir().map_err(|e| format!("cannot read current directory: {e}"))?;
     loop {
         if cur.join("skills").is_dir() && cur.join("shared").is_dir() {
             return fs::canonicalize(&cur).map_err(|e| format!("{}: {e}", cur.display()));
@@ -123,7 +148,8 @@ pub fn extract_refs(text: &str) -> Vec<(String, usize)> {
 }
 
 pub fn shared_ref_rel(r: &str) -> Option<&str> {
-    r.strip_prefix("references/shared/").filter(|s| !s.is_empty())
+    r.strip_prefix("references/shared/")
+        .filter(|s| !s.is_empty())
 }
 
 pub fn collect_md_files(dir: &Path) -> Vec<PathBuf> {
@@ -154,8 +180,16 @@ pub fn load_suite(root: &Path) -> LoadedSuite {
     let rd = match fs::read_dir(&skills_dir) {
         Ok(rd) => rd,
         Err(e) => {
-            diagnostics.push(Diagnostic::error(rel(&skills_dir, root), None, format!("cannot read skills/: {e}")));
-            return LoadedSuite { root: root.to_path_buf(), skills, diagnostics };
+            diagnostics.push(Diagnostic::error(
+                rel(&skills_dir, root),
+                None,
+                format!("cannot read skills/: {e}"),
+            ));
+            return LoadedSuite {
+                root: root.to_path_buf(),
+                skills,
+                diagnostics,
+            };
         }
     };
     let mut dirs: Vec<String> = rd
@@ -179,16 +213,30 @@ pub fn load_suite(root: &Path) -> LoadedSuite {
         let text = match fs::read_to_string(&skill_file) {
             Ok(t) => t,
             Err(e) => {
-                diagnostics.push(Diagnostic::error(rel_path, None, format!("cannot read file: {e}")));
+                diagnostics.push(Diagnostic::error(
+                    rel_path,
+                    None,
+                    format!("cannot read file: {e}"),
+                ));
                 continue;
             }
         };
         match frontmatter::parse(&text) {
-            Ok((meta, body)) => skills.push(Skill { dir_name, dir, skill_file, meta, body }),
+            Ok((meta, body)) => skills.push(Skill {
+                dir_name,
+                dir,
+                skill_file,
+                meta,
+                body,
+            }),
             Err((line, msg)) => diagnostics.push(Diagnostic::error(rel_path, line, msg)),
         }
     }
-    LoadedSuite { root: root.to_path_buf(), skills, diagnostics }
+    LoadedSuite {
+        root: root.to_path_buf(),
+        skills,
+        diagnostics,
+    }
 }
 
 /// Recursively collect files under a directory (relative paths, sorted).
@@ -238,7 +286,9 @@ pub fn collect_shared_refs(root: &Path, skill_dir: &Path) -> Result<BTreeSet<Str
         }
         let src = root.join("shared").join(&rel);
         if !src.is_file() {
-            return Err(format!("missing shared file shared/{rel} (referenced by a skill)"));
+            return Err(format!(
+                "missing shared file shared/{rel} (referenced by a skill)"
+            ));
         }
         let text = fs::read_to_string(&src).map_err(|e| format!("shared/{rel}: {e}"))?;
         push_shared_refs(&text, &mut queue);

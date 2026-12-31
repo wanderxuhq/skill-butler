@@ -171,7 +171,7 @@ skill-butler/
 ├── bin/skb                          # Rust 开发 CLI 二进制（单文件；skill 开发不需要 Node/Rust）
 ├── tools/skb/                       # skb 的 Rust 源码 + cargo 测试（仅修改 skb 本身时需要）
 ├── skills/                          # 自有 skill 套件唯一手写真源（9 个核心 skill）
-│   ├── skill-butler/SKILL.md        # 唯一路由入口（catalog 由 skb build 生成）
+│   ├── ss/SKILL.md                  # 唯一路由入口（catalog 由 skb build 生成）
 │   ├── coding-baseline/ clarify/ plan/ implement/
 │   ├── diagnose/ review/ understand/ merge/
 ├── shared/                          # 跨 skill 共用的规则真源（编码基线 / 测试 / review 标准 / 深模块 / 领域建模）
@@ -210,11 +210,11 @@ skill-butler/
 
 ## 自有 skill 套件（整合版）
 
-把上游 59 个技能按工作阶段收敛成 9 个核心 skill（7 个业务 + `skill-butler` + 维护用 `merge`），源文件在 `skills/`，跨 skill 共用规则在 `shared/`。`tdd` 并入 `implement` 的 `test-first` 模式，原 `tdd` 名称保留为 alias。上游原文不做快照，版本变化交给 git；需要时可从 Git 历史或上游仓库回溯。
+把上游 59 个技能按工作阶段收敛成 9 个核心 skill（7 个业务 + 入口路由 `ss` + 维护用 `merge`），源文件在 `skills/`，跨 skill 共用规则在 `shared/`。`tdd` 并入 `implement` 的 `test-first` 模式，原 `tdd` 名称保留为 alias。上游原文不做快照，版本变化交给 git；需要时可从 Git 历史或上游仓库回溯。
 
 | skill | 模式 | 合并自（旧名作为 `aliases` 保留在 catalog 里） |
 |---|---|---|
-| `skill-butler` | 唯一路由入口 | 原 skill-butler；不再使用 `ask-matt` |
+| `ss` | 唯一路由入口 | 原 `skill-butler`（保留为 alias）；不再使用 `ask-matt` |
 | `coding-baseline` | lite / full / ultra / off | `ponytail`、`karpathy-guidelines` |
 | `clarify` | interview / docs / workflow | `grilling`（design-tree + frontier 整轮提问）、`grill-me`、`grill-with-docs`（+ domain-modeling）、`loop-me`（+ workflow 词汇） |
 | `plan` | spec / tickets / wayfinder / triage | `to-spec`、`to-tickets`、`wayfinder`、`triage`（含状态机与 agent brief） |
@@ -230,13 +230,13 @@ skill-butler/
 
 ```bash
 bin/skb lint                          # 静态校验：frontmatter、引用文件、孤立文件、别名/trigger 冲突
-bin/skb build                         # 生成 dist/：自包含技能 + skill-butler/references/catalog.md
+bin/skb build                         # 生成 dist/：自包含技能 + ss/references/catalog.md
 bin/skb doctor                        # 体检：lint、dist 是否最新、Agent 目录软链状态
 ./scripts/dev-link.sh                 # 可选：调用 skb build 并把 dist 技能软链到 Agent 目录
 cargo test --manifest-path tools/skb/Cargo.toml   # 仅修改 skb 本身时跑 Rust 测试
 ```
 
-- **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`skill-butler/references/catalog.md` 都由 `bin/skb build` 生成，不手改。
+- **唯一真源**：只改 `skills/` 和 `shared/`；`dist/`、`ss/references/catalog.md` 都由 `bin/skb build` 生成，不手改。
 - **模式不拆 skill**：新增模式写进对应 skill 的 `references/`，并在 `SKILL.md` 的 `modes` 里登记；跨 skill 共用的规则放 `shared/`，正文用 `references/shared/<file>` 引用，build 会把它复制进每个引用它的技能目录。
 - **重命名兼容**：合并/改名时把旧名写进 `aliases`，catalog 会展示 `(aliases: ...)`；`bin/skb lint` 会检查别名与名称/trigger 的冲突。
 - **吸收新 skill 用 `merge`**：不要直接把外部 skill 装成第二个重叠 skill；`skills/merge/SKILL.md` 规定先只读检查，按交付物套用 suite-fit 规则（流程约束并入 mode/shared、一次性工具/可视化默认拒收、新建 skill 必须证明独立交付物），用 `clarify` interview 的 frontier 轮次和你讨论分类；你确认方案后才改 `skills/`、`shared/`，改完跑 `bin/skb lint`、`bin/skb build`（已链接环境再跑 `bin/skb doctor`）并用 `review` change 模式（proposal 作为 Spec 轴）自查；不做上游快照（git 管版本），不自动提交或推送。

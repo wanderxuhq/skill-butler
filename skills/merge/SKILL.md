@@ -53,7 +53,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 - No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
 - Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
 - If the merge spans several skills, use `plan` to turn the proposal into a spec/ticket breakdown before editing.
-- Don't hand-edit generated files (`dist/`, `dist/skills/skill-butler/references/catalog.md`).
+- Don't hand-edit generated files (`dist/`, `dist/skills/ss/references/catalog.md`).
 
 ## 5. Verify and review
 

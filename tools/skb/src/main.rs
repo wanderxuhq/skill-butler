@@ -24,16 +24,25 @@ fn jstr(s: &str) -> String {
 }
 
 fn jarr(items: &[String]) -> String {
-    format!("[{}]", items.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(","))
+    format!(
+        "[{}]",
+        items.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(",")
+    )
 }
 
 fn diag_json(d: &Diagnostic) -> String {
-    let level = if d.level == Level::Error { "error" } else { "warning" };
+    let level = if d.level == Level::Error {
+        "error"
+    } else {
+        "warning"
+    };
     format!(
         "{{\"level\":{},\"path\":{},\"line\":{},\"message\":{}}}",
         jstr(level),
         jstr(&d.path),
-        d.line.map(|n| n.to_string()).unwrap_or_else(|| "null".into()),
+        d.line
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| "null".into()),
         jstr(&d.message)
     )
 }
@@ -115,7 +124,12 @@ fn cmd_lint(root: &Option<PathBuf>, args: &[String]) -> i32 {
             report.errors,
             report.warnings,
             (!failed).to_string(),
-            report.diagnostics.iter().map(diag_json).collect::<Vec<_>>().join(",")
+            report
+                .diagnostics
+                .iter()
+                .map(diag_json)
+                .collect::<Vec<_>>()
+                .join(",")
         );
         println!();
     } else {
@@ -123,12 +137,22 @@ fn cmd_lint(root: &Option<PathBuf>, args: &[String]) -> i32 {
             eprintln!("{}", d.render());
         }
         if failed {
-            println!("lint: failed ({} errors, {} warnings, {} skills)", report.errors, report.warnings, report.skills);
+            println!(
+                "lint: failed ({} errors, {} warnings, {} skills)",
+                report.errors, report.warnings, report.skills
+            );
         } else {
-            println!("lint: ok ({} skills, {} warnings)", report.skills, report.warnings);
+            println!(
+                "lint: ok ({} skills, {} warnings)",
+                report.skills, report.warnings
+            );
         }
     }
-    if failed { 1 } else { 0 }
+    if failed {
+        1
+    } else {
+        0
+    }
 }
 
 fn cmd_build(root: &Option<PathBuf>, args: &[String]) -> i32 {
@@ -149,15 +173,24 @@ fn cmd_build(root: &Option<PathBuf>, args: &[String]) -> i32 {
     };
     match build(&root, check) {
         Ok(BuildOutcome::Built(r)) => {
-            println!("build: ok ({} skills, {} catalog entries) -> dist", r.skills, r.catalog_entries);
+            println!(
+                "build: ok ({} skills, {} catalog entries) -> dist",
+                r.skills, r.catalog_entries
+            );
             0
         }
         Ok(BuildOutcome::UpToDate(r)) => {
-            println!("build --check: ok (dist is up to date; {} skills, {} catalog entries)", r.skills, r.catalog_entries);
+            println!(
+                "build --check: ok (dist is up to date; {} skills, {} catalog entries)",
+                r.skills, r.catalog_entries
+            );
             0
         }
         Ok(BuildOutcome::Drift(diffs)) => {
-            eprintln!("build --check: dist is out of date ({} difference(s))", diffs.len());
+            eprintln!(
+                "build --check: dist is out of date ({} difference(s))",
+                diffs.len()
+            );
             for d in diffs {
                 eprintln!("  {d}");
             }
@@ -238,11 +271,17 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
             return fail(&format!("mode `{m}` is not lowercase kebab-case"));
         }
     }
-    let description = o.description.unwrap_or_else(|| "TODO: describe what this skill does and when to use it.".into());
+    let description = o
+        .description
+        .unwrap_or_else(|| "TODO: describe what this skill does and when to use it.".into());
     if description.contains('\n') || description.trim().is_empty() {
         return fail("description must be a non-empty single line");
     }
-    let triggers = if o.triggers.is_empty() { vec![name.clone()] } else { o.triggers };
+    let triggers = if o.triggers.is_empty() {
+        vec![name.clone()]
+    } else {
+        o.triggers
+    };
     if triggers.iter().any(|t| t.trim().is_empty()) {
         return fail("triggers must not be empty");
     }
@@ -265,7 +304,9 @@ fn cmd_new(root: &Option<PathBuf>, args: &[String]) -> i32 {
         modes: o.modes.clone(),
         extra: Vec::new(),
     };
-    let mut body = format!("# {name}\n\nTODO: describe the workflow, when to use it, and completion criteria.\n");
+    let mut body = format!(
+        "# {name}\n\nTODO: describe the workflow, when to use it, and completion criteria.\n"
+    );
     if !o.modes.is_empty() {
         body.push_str("\n## Modes\n");
         for m in &o.modes {
@@ -351,15 +392,48 @@ fn cmd_list(root: &Option<PathBuf>, args: &[String]) -> i32 {
         .skills
         .iter()
         .map(|s| {
-            let modes = if s.meta.modes.is_empty() { "-".to_string() } else { s.meta.modes.join(", ") };
-            let aliases = if s.meta.aliases.is_empty() { "-".to_string() } else { s.meta.aliases.join(", ") };
-            (s.dir_name.clone(), modes, aliases, truncate(s.meta.description.trim(), 70))
+            let modes = if s.meta.modes.is_empty() {
+                "-".to_string()
+            } else {
+                s.meta.modes.join(", ")
+            };
+            let aliases = if s.meta.aliases.is_empty() {
+                "-".to_string()
+            } else {
+                s.meta.aliases.join(", ")
+            };
+            (
+                s.dir_name.clone(),
+                modes,
+                aliases,
+                truncate(s.meta.description.trim(), 70),
+            )
         })
         .collect();
-    let w0 = rows.iter().map(|r| r.0.chars().count()).max().unwrap_or(4).max(4);
-    let w1 = rows.iter().map(|r| r.1.chars().count()).max().unwrap_or(5).max(5);
-    let w2 = rows.iter().map(|r| r.2.chars().count()).max().unwrap_or(7).max(7);
-    println!("{}  {}  {}  DESCRIPTION", pad("NAME", w0), pad("MODES", w1), pad("ALIASES", w2));
+    let w0 = rows
+        .iter()
+        .map(|r| r.0.chars().count())
+        .max()
+        .unwrap_or(4)
+        .max(4);
+    let w1 = rows
+        .iter()
+        .map(|r| r.1.chars().count())
+        .max()
+        .unwrap_or(5)
+        .max(5);
+    let w2 = rows
+        .iter()
+        .map(|r| r.2.chars().count())
+        .max()
+        .unwrap_or(7)
+        .max(7);
+    println!(
+        "{}  {}  {}  DESCRIPTION",
+        pad("NAME", w0),
+        pad("MODES", w1),
+        pad("ALIASES", w2)
+    );
     for (n, m, a, d) in rows {
         println!("{}  {}  {}  {}", pad(&n, w0), pad(&m, w1), pad(&a, w2), d);
     }
@@ -393,12 +467,19 @@ fn cmd_show(root: &Option<PathBuf>, args: &[String]) -> i32 {
         Err(e) => return fail(&e),
     };
     let suite = load_suite(&root);
-    let Some(skill) = suite.skills.iter().find(|s| s.dir_name == name || s.meta.name == name) else {
+    let Some(skill) = suite
+        .skills
+        .iter()
+        .find(|s| s.dir_name == name || s.meta.name == name)
+    else {
         return fail(&format!("skill not found: {name}"));
     };
     let refs_dir = skill.dir.join("references");
     let mut refs: Vec<String> = if refs_dir.is_dir() {
-        list_files_recursive(&refs_dir).iter().map(|p| format!("references/{}", p.to_string_lossy().replace('\\', "/"))).collect()
+        list_files_recursive(&refs_dir)
+            .iter()
+            .map(|p| format!("references/{}", p.to_string_lossy().replace('\\', "/")))
+            .collect()
     } else {
         Vec::new()
     };
@@ -431,9 +512,30 @@ fn cmd_show(root: &Option<PathBuf>, args: &[String]) -> i32 {
     if let Some(v) = &meta.status {
         println!("status: {v}");
     }
-    println!("modes: {}", if meta.modes.is_empty() { "(none)".into() } else { meta.modes.join(", ") });
-    println!("aliases: {}", if meta.aliases.is_empty() { "(none)".into() } else { meta.aliases.join(", ") });
-    println!("triggers: {}", if meta.triggers.is_empty() { "(none)".into() } else { meta.triggers.join(", ") });
+    println!(
+        "modes: {}",
+        if meta.modes.is_empty() {
+            "(none)".into()
+        } else {
+            meta.modes.join(", ")
+        }
+    );
+    println!(
+        "aliases: {}",
+        if meta.aliases.is_empty() {
+            "(none)".into()
+        } else {
+            meta.aliases.join(", ")
+        }
+    );
+    println!(
+        "triggers: {}",
+        if meta.triggers.is_empty() {
+            "(none)".into()
+        } else {
+            meta.triggers.join(", ")
+        }
+    );
     println!("path: {}", rel(&skill.skill_file, &root));
     if !refs.is_empty() {
         println!("references:");
@@ -495,7 +597,14 @@ fn cmd_inspect(root: &Option<PathBuf>, args: &[String]) -> i32 {
         let cands: Vec<String> = report
             .candidates
             .iter()
-            .map(|c| format!("{{\"name\":{},\"score\":{},\"signals\":{}}}", jstr(&c.name), c.score, jarr(&c.signals)))
+            .map(|c| {
+                format!(
+                    "{{\"name\":{},\"score\":{},\"signals\":{}}}",
+                    jstr(&c.name),
+                    c.score,
+                    jarr(&c.signals)
+                )
+            })
             .collect();
         println!(
             "{{\"skill_file\":{},\"name\":{},\"description\":{},\"triggers\":{},\"aliases\":{},\"modes\":{},\"references\":{},\"scripts\":{},\"candidates\":[{}]}}",
@@ -514,17 +623,60 @@ fn cmd_inspect(root: &Option<PathBuf>, args: &[String]) -> i32 {
     println!("Source: {}", report.skill_file);
     println!("Name: {}", report.name);
     println!("Description: {}", report.description);
-    println!("Triggers: {}", if report.triggers.is_empty() { "(none)".into() } else { report.triggers.join(", ") });
-    println!("Aliases: {}", if report.aliases.is_empty() { "(none)".into() } else { report.aliases.join(", ") });
-    println!("Modes: {}", if report.modes.is_empty() { "(none)".into() } else { report.modes.join(", ") });
-    println!("References: {}", if report.references.is_empty() { "(none)".into() } else { report.references.join(", ") });
-    println!("Scripts: {}", if report.scripts.is_empty() { "(none)".into() } else { report.scripts.join(", ") });
+    println!(
+        "Triggers: {}",
+        if report.triggers.is_empty() {
+            "(none)".into()
+        } else {
+            report.triggers.join(", ")
+        }
+    );
+    println!(
+        "Aliases: {}",
+        if report.aliases.is_empty() {
+            "(none)".into()
+        } else {
+            report.aliases.join(", ")
+        }
+    );
+    println!(
+        "Modes: {}",
+        if report.modes.is_empty() {
+            "(none)".into()
+        } else {
+            report.modes.join(", ")
+        }
+    );
+    println!(
+        "References: {}",
+        if report.references.is_empty() {
+            "(none)".into()
+        } else {
+            report.references.join(", ")
+        }
+    );
+    println!(
+        "Scripts: {}",
+        if report.scripts.is_empty() {
+            "(none)".into()
+        } else {
+            report.scripts.join(", ")
+        }
+    );
     println!("Overlap candidates:");
     if report.candidates.is_empty() {
-        println!("  (none found by name/trigger/term overlap; classify by deliverable with the user)");
+        println!(
+            "  (none found by name/trigger/term overlap; classify by deliverable with the user)"
+        );
     } else {
         for (idx, c) in report.candidates.iter().enumerate() {
-            println!("  {}. {} (score {}) — {}", idx + 1, c.name, c.score, c.signals.join("; "));
+            println!(
+                "  {}. {} (score {}) — {}",
+                idx + 1,
+                c.name,
+                c.score,
+                c.signals.join("; ")
+            );
         }
     }
     0
@@ -615,7 +767,11 @@ fn cmd_doctor(root: &Option<PathBuf>, args: &[String]) -> i32 {
     }
     println!(
         "lint: {} ({} skills, {} errors, {} warnings)",
-        if report.lint_errors == 0 { "ok" } else { "failed" },
+        if report.lint_errors == 0 {
+            "ok"
+        } else {
+            "failed"
+        },
         report.skills,
         report.lint_errors,
         report.lint_warnings
@@ -631,15 +787,32 @@ fn cmd_doctor(root: &Option<PathBuf>, args: &[String]) -> i32 {
     }
     println!("targets:");
     for t in &report.targets {
-        println!("  {}: ok={} missing={} foreign={} dangling={} stale={}", t.path, t.ok, t.missing.len(), t.foreign.len(), t.dangling.len(), t.stale.len());
-        for (label, list) in [("missing", &t.missing), ("foreign", &t.foreign), ("dangling", &t.dangling), ("stale", &t.stale)] {
+        println!(
+            "  {}: ok={} missing={} foreign={} dangling={} stale={}",
+            t.path,
+            t.ok,
+            t.missing.len(),
+            t.foreign.len(),
+            t.dangling.len(),
+            t.stale.len()
+        );
+        for (label, list) in [
+            ("missing", &t.missing),
+            ("foreign", &t.foreign),
+            ("dangling", &t.dangling),
+            ("stale", &t.stale),
+        ] {
             if !list.is_empty() {
                 println!("    {label}: {}", list.join(", "));
             }
         }
     }
     println!("result: {}", if ok { "OK" } else { "problems found" });
-    if ok { 0 } else { 1 }
+    if ok {
+        0
+    } else {
+        1
+    }
 }
 
 fn fail(msg: &str) -> i32 {
