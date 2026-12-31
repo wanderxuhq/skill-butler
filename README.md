@@ -78,9 +78,9 @@ cd skill-butler
 运行产物不会写入仓库目录：
 
 - 安装日志：`${XDG_STATE_HOME:-~/.local/state}/skill-butler/logs/run-<时间>/`（`latest` 指向最近一次；每个组件一份 `<id>.log`，汇总在 `results.tsv`）
-- 安装缓存：`${XDG_STATE_HOME:-~/.local/state}/skill-butler/cache/`（官方安装脚本、uv 安装脚本等临时文件）
+- 安装缓存：仓库目录的 `.cache/`（下载的官方安装脚本 / uv 安装脚本等；已 gitignore）
+- ECC 源码缓存：仓库目录的 `.cache/ecc/`（仅 OpenCode 版 ECC 首次安装时生成；可用 `SKILL_BUTLER_ECC_DIR` 覆盖）
 - skill-butler runtime：`~/.local/share/skill-butler/`（刷新/检索/安装脚本与配置）
-- ECC 源码缓存：`~/.cache/skill-butler/ecc`（仅 OpenCode 版 ECC 首次安装时生成）
 
 ## 交互式安装
 
@@ -192,10 +192,11 @@ skill-butler/
 │   └── hooks/                       # OpenCode / Pi / DSH 钩子模板
 ├── templates/
 │   └── karpathy-CLAUDE.md           # Karpathy Skills 的单文件 CLAUDE.md 模板
-└── .gitignore                       # 忽略本地产物（logs/、.cache/、.opencode/ 等）
+├── .cache/                          # 安装脚本与 ECC 源码缓存（自动生成，已忽略）
+└── .gitignore                       # 忽略本地产物（.cache/、logs/、.opencode/ 等）
 ```
 
-> 安装日志/缓存现在写入 `~/.local/state/skill-butler/`，不再往仓库目录里的 `logs/`、`.cache/` 写文件。
+> 安装日志写入 `~/.local/state/skill-butler/`，不再往仓库目录里的 `logs/` 写文件；缓存统一放在仓库的 `.cache/`（已忽略），不会进入 git。
 
 ## 包含的 11 个项目
 
@@ -346,7 +347,7 @@ bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/p
 ```
 
 - **项目识别**：当前目录在 git 仓库内时取仓库根；非 git 项目在当前目录有 `package.json` / `pyproject.toml` / `Cargo.toml` / `go.mod` / `Makefile` / `AGENTS.md` / `CLAUDE.md` 时取当前目录；否则需 `--project <目录>`。
-- **过程**：`scripts/install-ecc-opencode.sh` 首次把 ECC 克隆到 `~/.cache/skill-butler/ecc`（可用 `SKILL_BUTLER_ECC_DIR` 覆盖），执行 `npm install` 与 `npm run build:opencode`（首次可能几分钟，需要网络/git/node/npm），再以 `OPENCODE_CONFIG_DIR=<项目>/.opencode` 调官方 `install-apply.js --target opencode --profile full --enable-hooks`。
+- **过程**：`scripts/install-ecc-opencode.sh` 首次把 ECC 克隆到 `skill-butler/.cache/ecc`（即仓库 `.cache/ecc`，可用 `SKILL_BUTLER_ECC_DIR` 覆盖），执行 `npm install` 与 `npm run build:opencode`（首次可能几分钟，需要网络/git/node/npm），再以 `OPENCODE_CONFIG_DIR=<项目>/.opencode` 调官方 `install-apply.js --target opencode --profile full --enable-hooks`。
 - **产物**：`<项目>/.opencode/opencode.json`、`commands/`、`agents/`、`skills/`、`dist/`、`ecc-install-state.json` 等（完整 profile 约 15MB）；OpenCode 在该项目打开时读取 `.opencode/opencode.json`。
 - **不会触发**：没有检测到 OpenCode，或 `--agents` 显式排除了 `opencode` 时跳过；同时会照常安装 Claude Code / Codex 的全局 ECC 插件（如果检测到它们）。
 - **说明**：官方 ECC 安装器可能在 `~/.claude/ecc/state.db` 写入状态库；这是上游行为。
@@ -427,7 +428,7 @@ bash "$HOME/.local/share/skill-butler/agent-install.sh" ecc --project /path/to/p
 - 所有项目均从各自 GitHub 官方仓库 / 官方 npm 包 / 官方安装器安装；安装前可先 `--dry-run` 查看将执行的命令。
 - 脚本**不需要也不应使用 sudo**；默认安装到当前用户目录。
 - 安装脚本会修改各 Agent 的全局配置（插件、hooks、settings）；skill-butler 在改写 Claude/Codex/DSH 配置文件前会生成 `.bak-skill-butler` 备份，且合并时保留其它插件条目。
-- ECC 的 OpenCode 安装会执行上游 `npm install` 与构建脚本；请确认信任 `affaan-m/ECC` 上游仓库。首次安装会在 `~/.cache/skill-butler/ecc` 保留一份源码缓存。
+- ECC 的 OpenCode 安装会执行上游 `npm install` 与构建脚本；请确认信任 `affaan-m/ECC` 上游仓库。首次安装会在仓库 `.cache/ecc` 保留一份源码缓存（已 gitignore）。
 - Agent-Reach 登录态只保存在本机；建议按需使用小号登录。
 - 本仓库的安装脚本只做编排和索引，不收集数据；`skill-butler` 索引全部保存在本机。
 

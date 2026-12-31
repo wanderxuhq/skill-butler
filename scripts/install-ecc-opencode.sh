@@ -2,7 +2,7 @@
 # 把 ECC 的 OpenCode 适配安装到指定项目（项目级 .opencode/），供 install.sh 与 agent-install.sh 调用
 # 用法：scripts/install-ecc-opencode.sh <项目目录>
 # 环境变量：
-#   SKILL_BUTLER_ECC_DIR  覆盖 ECC 源码缓存目录（默认 ${XDG_CACHE_HOME:-~/.cache}/skill-butler/ecc）
+#   SKILL_BUTLER_ECC_DIR  覆盖 ECC 源码缓存目录（默认 仓库/.cache/ecc）
 #   ECC_OPENCODE_PROFILE     ECC profile（默认 full）
 set -euo pipefail
 
@@ -18,7 +18,8 @@ for cmd in git npm node; do
   command -v "$cmd" >/dev/null 2>&1 || die "缺少依赖：$cmd（需要 git 和 Node.js/npm）"
 done
 
-cache_dir="${SKILL_BUTLER_ECC_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/skill-butler/ecc}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cache_dir="${SKILL_BUTLER_ECC_DIR:-$script_dir/.cache/ecc}"
 profile="${ECC_OPENCODE_PROFILE:-full}"
 
 if [ ! -d "$cache_dir/.git" ]; then

@@ -75,7 +75,7 @@ skill-butler · 一键安装脚本
 说明：
   * 不修改系统级配置，全部安装在当前用户目录下（~/.claude、~/.codex、~/.agents、~/.local 等）。
   * 首次运行会自动安装 uv。
-  * 日志与结果保存在 ${XDG_STATE_HOME:-~/.local/state}/skill-butler/logs/ 下。
+  * 日志与结果保存在 ${XDG_STATE_HOME:-~/.local/state}/skill-butler/logs/ 下；下载的安装脚本缓存放在仓库的 .cache/（已 gitignore）。
 EOF
 }
 
@@ -280,7 +280,7 @@ detect_agents
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/skill-butler"
 LOG_ROOT="$STATE_DIR/logs"
-CACHE_DIR="$STATE_DIR/cache"
+CACHE_DIR="$PACK_DIR/.cache"
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
 RUN_DIR="$LOG_ROOT/run-$RUN_ID"
 mkdir -p "$RUN_DIR" "$CACHE_DIR" "$LOG_ROOT"
