@@ -13,7 +13,7 @@ You are the router for this bundled skill suite. Reply in the user's language. K
 
 ## Step 1: Read the current catalog
 
-Read `references/catalog.md` (generated from the current source skills; do not rely on a copy cached in context earlier). If it is missing or empty, say so and continue as normal conversation.
+Read `references/catalog.md` (the committed suite catalog; do not rely on a copy cached in context earlier). If it is missing or empty, say so and continue as normal conversation.
 
 ## Step 2: Choose
 

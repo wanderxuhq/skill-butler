@@ -19,7 +19,7 @@ Keep the suite one coherent set. Never install an absorbed skill alongside the s
 
 You are part of this suite, so reuse its skills instead of reinventing them: `clarify` (interview mode) for the classification discussion, `plan` to break down a merge that spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the diff before finishing, using the confirmed proposal as the Spec axis. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
-Run from the `skill-butler` repository root (contains `skills/`, `shared/`, and `bin/skb`). If you are elsewhere, locate it first — an installed `merge` symlink that points into `dist/` resolves back to the repo when you follow the symlink to its physical path — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+Run from the `skill-butler` repository root (contains `skills/` and `shared/`). If you are elsewhere, locate it first — an installed `merge` symlink resolves back to the repo when you follow the symlink to its physical path — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
 ## 1. Inspect the source (read-only)
 
@@ -51,27 +51,27 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 
 ## 4. Apply (after confirmation only)
 
-- Keep `SKILL.md` short; put details in the skill's `references/`. Use `shared/` for rules used by more than one skill (reference them via concrete files such as `references/shared/coding-principles.md`).
+- Keep `SKILL.md` short; put details in the skill's `references/`. Use `shared/` for rules used by more than one skill and reference them via `references/shared/<file>`; each skill that uses shared rules keeps a relative `shared` symlink inside its `references/` directory to the suite `shared/` directory.
 - Write `description` as distinct trigger branches; never reuse synonyms owned by another skill or add generic single-word triggers. Register new modes in `modes`.
 - Keep one owner per trigger branch.
 - Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents.
 - No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
 - Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
 - If the merge spans several skills, use `plan` to turn the proposal into a spec/ticket breakdown before editing.
-- Don't hand-edit generated files (`dist/`, `dist/skills/ss/references/catalog.md`).
+- Update the committed `ss` catalog (in `ss`-chosen order, excluding `ss`) when skills are added, renamed, or their descriptions change; update `tests/routing-cases.tsv` for new or changed trigger branches.
 
 ## 5. Verify and review
 
-1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report for a manual routing check, run `bin/skb route "<prompt>"` to see static trigger matches, and make sure `bin/skb lint` reports no name/trigger conflicts.
-2. Run from the repo root:
+1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report, add or update matching rows in `tests/routing-cases.tsv`, and run `./scripts/check-routing.sh`.
+2. Run from the repo root using the standalone `skb` CLI and suite checks:
 
    ```bash
-   bin/skb lint
-   bin/skb build
-   bin/skb doctor   # when the suite is linked into agent dirs
+   skb lint --strict
+   ./scripts/check-routing.sh
+   bash tests/install-smoke.sh   # when install, linking, or shared symlinks change
    ```
 
-   Fix trigger conflicts in the source; do not weaken checks. Use `bin/skb inspect <path>` to get overlap candidates and `cargo test --manifest-path tools/skb/Cargo.toml` when changing `skb` itself.
+   Fix trigger conflicts in the source; do not weaken checks. Read the upstream skill directly to compare overlap and classification; do not install a second overlapping skill.
 3. Review the diff with `review` (change mode): the confirmed proposal is the Spec axis, and the suite conventions plus existing docs are the Standards axis. Fix real findings.
 4. Update the README skill table or description when behavior changes. Do not commit or push unless the user asks.
 

@@ -1,5 +1,2 @@
 .cache/
 .opencode/
-dist/
-tools/skb/target/
-.skb-dist-*/

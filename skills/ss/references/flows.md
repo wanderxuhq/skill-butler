@@ -14,6 +14,9 @@ Reference only. Use only skills present in `catalog.md`; never fill a whole chai
 - **Cross-session work**: `plan` (wayfinder) → `clarify` / `plan` per decision → `implement`.
 - **Unfamiliar codebase**: `understand` (graph mode) → `understand` (ask / explain / diff) → `plan` or `review`.
 - **Architecture or refactor review**: `understand` (domain/explain) → `review` (architecture mode) → `plan` (spec) → `implement`.
+- **Behavior-preserving refactor**: `review` (architecture) → `plan` (tickets) → `implement` (refactor mode) → `review`.
 - **Test-first feature**: `implement` (test-first mode) → `review`.
+- **Ship a finished change**: `review` (change mode) → `ship`.
+- **Security review**: `review` (security mode) → `implement` → `review` (change mode).
 - **Write or organize docs**: `docs` (preceded by `understand` when the codebase is unfamiliar).
 - **Adopt an external skill**: `merge` (propose; classify by deliverable with `clarify` interview frontier rounds; after confirmation apply and `review` change mode against the proposal).

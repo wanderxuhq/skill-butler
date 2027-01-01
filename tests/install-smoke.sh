@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/skb-install-smoke.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/skill-butler-install-smoke.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 fail() {
@@ -16,22 +16,28 @@ mkdir -p "$HOME/.claude"
 INSTALL="$TMP/install"
 TARGET="$HOME/.agents/skills"
 
-# Fresh install.
+# Fresh install works directly from source skills, with no dist, binary, or skb.
 bash "$ROOT/install.sh" --home "$INSTALL" --target "$TARGET" >/dev/null
-[ -x "$INSTALL/bin/skb" ] || fail "missing installed skb"
+[ -d "$INSTALL/skills/ss" ] || fail "missing installed source skills"
+[ ! -e "$INSTALL/dist" ] || fail "unexpected dist directory after install"
+[ ! -e "$INSTALL/bin/skb" ] || fail "unexpected bundled skb binary after install"
+[ ! -e "$HOME/.local/bin/skb" ] || fail "installer should not create a skb CLI link"
 [ -L "$TARGET/ss" ] || fail "missing ss symlink"
-[ -L "$HOME/.local/bin/skb" ] || fail "missing skb CLI link"
-"$INSTALL/bin/skb" --root "$INSTALL" doctor --target "$TARGET" >/dev/null || fail "doctor failed after fresh install"
+[ -f "$TARGET/ss/references/catalog.md" ] || fail "catalog not reachable through ss symlink"
+[ -f "$TARGET/implement/references/shared/coding-principles.md" ] || fail "shared rules not reachable through skill symlink"
 
-# Default targets resolve through skb targets (existing ~/.claude gets linked).
-"$INSTALL/scripts/dev-link.sh" --no-build >/dev/null
+# Default targets link into ~/.agents/skills and existing ~/.claude/skills.
+"$INSTALL/scripts/dev-link.sh" >/dev/null
 [ -L "$HOME/.agents/skills/ss" ] || fail "default ~/.agents/skills not linked"
 [ -L "$HOME/.claude/skills/ss" ] || fail "existing ~/.claude/skills not linked"
 
-# Reinstall over the same paths, then stale dist-owned link cleanup.
-bash "$ROOT/install.sh" --home "$INSTALL" --target "$TARGET" >/dev/null
+# Reinstall over the same paths, replacing legacy dist-owned links and cleaning stale ones.
+rm -f "$TARGET/ss"
+ln -s "$INSTALL/dist/skills/ss" "$TARGET/ss"
 ln -s "$INSTALL/dist/skills/removed-skill" "$TARGET/removed-skill"
 bash "$ROOT/install.sh" --home "$INSTALL" --target "$TARGET" >/dev/null
+[ -L "$TARGET/ss" ] || fail "ss symlink lost after upgrade"
+[ "$(readlink "$TARGET/ss")" = "$INSTALL/skills/ss" ] || fail "legacy dist link was not upgraded to source skills"
 [ ! -L "$TARGET/removed-skill" ] || fail "stale symlink was not removed"
 
 # A conflicting real directory without --force aborts before replacing the install dir.

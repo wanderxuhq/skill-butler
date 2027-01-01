@@ -1,5 +1,4 @@
-# Disabled: needs a Rust toolchain on the runner because install.sh falls back
-# to `cargo build` for the non-host committed bin/skb. Rename to ci.yml to re-enable.
+# Disabled by default. Rename to ci.yml to enable.
 name: ci
 
 on:
@@ -11,16 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build skb for this runner
-        run: cargo build --release --manifest-path tools/skb/Cargo.toml
-      - name: Validate suite
-        run: |
-          SKB=tools/skb/target/release/skb
-          "$SKB" lint --strict
-          "$SKB" build
-          "$SKB" build --check
-      - name: Rust tests
-        run: cargo test --manifest-path tools/skb/Cargo.toml
+      - name: Check routing fixtures
+        run: ./scripts/check-routing.sh
       - name: Installer smoke test
         run: bash tests/install-smoke.sh

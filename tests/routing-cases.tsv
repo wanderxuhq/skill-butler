@@ -1,5 +1,5 @@
 # Static routing fixtures: prompt<TAB>expected lead skill.
-# Run with `cargo test` (or inspect one prompt with `skb route "<prompt>"`).
+# Run with ./scripts/check-routing.sh
 clarify this requirement with me	clarify
 write a spec for this feature	plan
 break into tasks for the new flow	plan
@@ -20,3 +20,9 @@ write the README for the project	docs
 更新文档	docs
 合并外部 skill	merge
 先写测试实现这个功能	implement
+refactor this function without changing behavior	implement
+重构这段代码	implement
+run a security audit	review
+做一次安全审查	review
+prepare a PR description	ship
+写发布说明	ship
