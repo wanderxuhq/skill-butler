@@ -15,7 +15,7 @@ Read the connected code: handlers, middleware, authorization checks, data access
 
 ## 2. Check by category
 
-- **Secrets and credentials**: hardcoded keys/tokens/passwords, secrets in logs/errors/URLs, committed config, default credentials, weak token generation.
+- **Secrets and credentials**: hardcoded keys/tokens/passwords, secrets in logs/errors/URLs, secrets in config files or defaults, default credentials, weak token generation.
 - **Authentication and sessions**: missing or bypassable auth, session fixation, weak cookie flags, missing expiry/logout invalidation, unsafe token comparison.
 - **Authorization and isolation**: IDOR, missing ownership or tenant checks, privilege escalation, admin paths reachable by normal users, mass assignment of privileged fields.
 - **Input and injection**: SQL/NoSQL/command/template/header injection, XSS, SSRF, unsafe deserialization, path traversal, unrestricted file upload, open redirect.

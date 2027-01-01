@@ -22,7 +22,7 @@ Use this when many call sites or a public interface changes (the same sequence `
 2. **Migrate**: move call sites over in batches sized by blast radius; tests stay green because the old form still exists.
 3. **Contract**: delete the old form once no caller remains.
 
-If a batch cannot stay green alone, keep the batches but verify them together on a shared integration branch before contracting.
+If a batch cannot stay green alone, keep the batches but verify them together as one combined change before contracting.
 
 ## 4. Finish
 

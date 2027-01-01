@@ -1,6 +1,6 @@
 # Testing rules
 
-Shared reference for writing tests and the red → green loop. Used by `implement` (test-first mode) and `diagnose` (regression tests).
+Shared reference for writing tests and the red → green loop. Used by `implement` (test-first mode) and `diagnose` (regression tests). Every section applies on every cycle: consult before and during the loop, not after. When exploring the codebase, read `GLOSSARY.md` if it exists so test names and interface vocabulary match the project's domain language, and respect ADRs in the area.
 
 ## What a good test is
 

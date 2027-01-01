@@ -1,6 +1,6 @@
 # Triage mode
 
-Move issues and external PRs through a small state machine of roles. A PR is treated as an issue with attached code; the same roles apply, with PR notes marked below.
+Move issues and external change proposals (proposed code changes hosted by the tracker) through a small state machine of roles. A proposal is treated as an issue with attached code; the same roles apply, with proposal notes marked below.
 
 Every comment or issue posted to the tracker during triage starts with:
 
@@ -12,19 +12,19 @@ Every comment or issue posted to the tracker during triage starts with:
 
 Categories (exactly one): `bug` (something is broken) or `enhancement` (new feature or improvement).
 
-States (exactly one): `needs-triage` (maintainer must evaluate), `needs-info` (waiting on reporter), `ready-for-agent` (fully specified, ready for an AFK agent), `ready-for-human` (needs human implementation; for a PR, ready for a human to merge), `wontfix` (will not be actioned).
+States (exactly one): `needs-triage` (maintainer must evaluate), `needs-info` (waiting on reporter), `ready-for-agent` (fully specified, ready for an AFK agent; for a proposal, a brief is attached and an agent should take the next step on the proposed change), `ready-for-human` (needs human implementation; for a proposal, ready for a human to merge), `wontfix` (will not be actioned).
 
 Every triaged issue carries one category and one state. If states conflict, flag it and ask the maintainer first. Use the project's configured label strings when they exist; otherwise use these canonical names. Normal flow: unlabeled → `needs-triage` → `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`; `needs-info` returns to `needs-triage` when the reporter replies. Flag unusual transitions and ask; the maintainer can override at any time.
 
 ## Show what needs attention
 
-Query the tracker and present three buckets, oldest first, with counts and a one-line summary per item (tag `[PR]` or `[issue]`): **Unlabeled**, **`needs-triage`**, and **`needs-info` with reporter activity since the last triage notes**. Discovery surfaces external PRs only (a collaborator's in-flight PR is not triage work), but an explicitly named PR is always triaged.
+Query the tracker and present three buckets, oldest first, with counts and a one-line summary per item (tag `[proposal]` or `[issue]`): **Unlabeled**, **`needs-triage`**, and **`needs-info` with reporter activity since the last triage notes**. Discovery surfaces external change proposals only (a collaborator's in-flight change is not triage work), but an explicitly named proposal is always triaged.
 
-## Triage a specific issue or PR
+## Triage a specific issue or proposal
 
-1. **Gather context**: read the full issue/PR (body, comments, labels, author, dates, diff for PRs), parse prior triage notes so you do not re-ask resolved questions. Explore the codebase with the project glossary and ADRs. Check (a) **redundancy**: search for an existing implementation by domain concept, not request wording, and report where you looked — if already implemented, it is an "already implemented" wontfix; (b) **prior rejection**: read `.out-of-scope/*.md` and surface any similar request.
+1. **Gather context**: read the full issue/proposal (body, comments, labels, author, dates, proposed code changes for proposals), parse prior triage notes so you do not re-ask resolved questions. Explore the codebase with the project glossary and ADRs. Check (a) **redundancy**: search for an existing implementation by domain concept, not request wording, and report where you looked — if already implemented, it is an "already implemented" wontfix; (b) **prior rejection**: read `.out-of-scope/*.md` and surface any match by concept similarity, not keyword matching.
 2. **Recommend**: state your category and state recommendation with reasoning, plus a brief relevant codebase summary. Wait for direction.
-3. **Verify the claim**: before grilling, check the claim holds. For a bug, reproduce it from the reporter's steps. For a PR, confirm the diff does what it claims (check it out, run relevant tests/commands). Report confirmed (with code path), failed, or insufficient detail (a strong `needs-info` signal).
+3. **Verify the claim**: before grilling, check the claim holds. For a bug, reproduce it from the reporter's steps. For a proposal, inspect the proposed change and confirm it does what it claims (apply it to a scratch copy if needed, run relevant tests/commands). Report confirmed (with code path), failed, or insufficient detail (a strong `needs-info` signal).
 4. **Grill if needed**: use `clarify` (with domain modeling) to flesh out the request, sharpening terms and updating `GLOSSARY.md`/ADRs inline as decisions land.
 5. **Apply the outcome**:
    - `ready-for-agent`: post an agent brief (below).
@@ -51,7 +51,7 @@ Capture everything resolved during grilling under "established so far"; question
 
 ## Agent brief
 
-A brief is the authoritative spec for the agent that picks up the issue/PR. Principles:
+A brief is the authoritative spec for the agent that picks up the issue/proposal. For a proposal, "Current behavior" describes the state of the proposed changes and the brief asks the agent to finish or fix them rather than build from scratch. Principles:
 
 - **Durable over precise**: the issue may sit for days or weeks. Describe interfaces, types, and behavioral contracts; do not reference file paths, line numbers, or assume the current structure survives.
 - **Behavioral, not procedural**: say what the system should do, not how to implement it.
@@ -98,3 +98,5 @@ Substantive reason(s).
 ## Prior requests
 - #42: "Add X"
 ```
+
+One file per concept, not per issue; a new matching request is appended to the existing "Prior requests" list. If the maintainer later changes their mind, delete the `.out-of-scope/` file; old closed issues stay closed as history, and the new issue proceeds through normal triage.

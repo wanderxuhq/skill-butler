@@ -9,7 +9,7 @@
 5. **Replay a captured trace**: save a real request, payload, or event log to disk and replay it through the code path in isolation.
 6. **Throwaway harness**: spin up a minimal subset of the system (one service, mocked dependencies) that exercises the bug path in a single call.
 7. **Property / fuzz loop**: if the bug is "sometimes wrong output", run many random inputs and look for the failure mode.
-8. **Bisection harness**: if the bug appeared between two known states (commit, dataset, version), automate "boot at state X, check, repeat" so you can `git bisect run` it.
+8. **Bisection harness**: if the bug appeared between two known states (snapshot, dataset, version), automate "load state X, check, repeat" across the known range until the first failing state is isolated.
 9. **Differential loop**: run the same input through old vs new version (or two configs) and diff outputs.
 10. **Human-in-the-loop sequence**: last resort. If a human must click or approve, drive them with explicit ordered instructions (open this, do that, paste the result) so the loop stays structured. Never sign in or handle credentials for them.
 

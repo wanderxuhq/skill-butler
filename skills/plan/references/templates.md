@@ -35,7 +35,7 @@ Anything else worth recording.
 
 ## Tracer-bullet tickets
 
-Draft first, ask the user about granularity, blocking edges, and whether to merge or split tickets. Publish one file per ticket in dependency order. Local template:
+Draft first, ask the user about granularity, blocking edges, and whether to merge or split tickets. Publish one file per ticket numbered from `01`, blockers first, so dependencies have lower numbers. Local template:
 
 ```markdown
 # <NN>: <Ticket title>
@@ -58,4 +58,4 @@ Wide refactor sequence (expand–contract):
 - **Migrate**: move call sites over in batches sized by blast radius (package, directory); each batch is blocked by expand, and CI stays green because the old form still exists.
 - **Contract**: delete the old form once no caller remains, blocked by every migrate batch.
 
-If batches cannot stay green alone, keep the sequence but share an integration branch that all block a final integrate-and-verify ticket.
+If batches cannot stay green alone, keep the sequence but verify them together as one combined change that all block a final integrate-and-verify ticket.

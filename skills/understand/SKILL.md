@@ -10,7 +10,7 @@ modes: [graph, ask, explain, diff, domain, onboard]
 
 # understand
 
-Build and use a source-grounded knowledge graph of the codebase, or answer directly from source when no graph exists. Follow the detailed instructions for each mode in `references/modes.md`.
+Build and use a source-grounded knowledge graph of the codebase, or answer directly from source when no graph exists. Follow the detailed instructions for each mode in `references/modes.md`; graph schema, ID/node/edge conventions, analysis phases, and domain graph rules live in `references/graph-schema.md`.
 
 Use only the file, search, and shell tools available in the current environment. Do not introduce scripts, external APIs, or cloud calls for this skill. Never invent architecture from names alone.
 
@@ -19,7 +19,7 @@ Use only the file, search, and shell tools available in the current environment.
 - **graph** (default): analyze the codebase and write/update a knowledge graph JSON (`knowledge-graph.json`) plus a short human summary. Include entry points, components, files, symbols, dependencies (imports, calls, routes, jobs), and source references.
 - **ask**: answer a question about the codebase using the graph first, then verify in source and cite file/line evidence.
 - **explain**: deep-dive a file, function, module, flow, or design component: purpose, layer, internal parts, incoming/outgoing relationships, inputs/outputs, design decisions.
-- **diff**: analyze git diff / PR changes for affected components, behavior changes, and risks.
+- **diff**: analyze a supplied change set (changed files, patch, or before/after copy) for affected components, behavior changes, and risks.
 - **domain**: extract business domains, flows, steps, rules, and terms with evidence; note inconsistencies.
 - **onboard**: generate a new-joiner guide with key paths, architecture, concepts, guided tour, and reading order.
 

@@ -6,7 +6,7 @@ break into tasks for the new flow	plan
 implement this ticket with tdd	implement
 debug this crash in production	diagnose
 fix bug in the login form	diagnose
-review this pull request	review
+review these changed files	review
 do a code audit on the module	review
 explain this codebase to me	understand
 impact analysis of this change	understand
@@ -24,5 +24,5 @@ refactor this function without changing behavior	implement
 重构这段代码	implement
 run a security audit	review
 做一次安全审查	review
-prepare a PR description	ship
+write a change summary	ship
 写发布说明	ship

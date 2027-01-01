@@ -18,6 +18,7 @@ Shared reference for designing and reviewing module boundaries. Use these terms 
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test past the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam; two adapters mean a real one.** Do not introduce a seam unless something actually varies across it.
 - **Design for testability.** Accept dependencies instead of creating them; return results instead of producing side effects; keep the surface area small.
+- When shaping an interface, ask: can I reduce the number of methods, simplify the parameters, and hide more complexity inside?
 
 ## Deepening clusters
 
@@ -32,7 +33,12 @@ Testing strategy: **replace, don't layer.** Old unit tests on shallow modules be
 
 ## Design it twice
 
-When exploring alternative interfaces for a chosen module, frame the constraints and dependency category first, then spawn 3+ parallel designers with different constraints: minimize the interface (1–3 entry points), maximize flexibility, optimize the most common caller, or design ports & adapters. Each returns interface, usage example, what sits behind the seam, dependency strategy, and trade-offs. Compare on depth, locality, and seam placement; give a clear recommendation, or a hybrid if it is stronger.
+When the user wants to explore alternative interfaces for a chosen module:
+
+1. **Frame the problem space** for the user first: the constraints any new interface must satisfy, the dependency category, and a rough illustrative code sketch (to ground constraints, not a proposal). Show it, then proceed while the user reads.
+2. **Spawn 3+ parallel designers** with fresh contexts and separate technical briefs (file paths, coupling details, dependency category, what sits behind the seam). Include this vocabulary and the project `GLOSSARY.md` terms so names stay consistent. Give each a different constraint: minimize the interface (1–3 entry points max), maximize flexibility, optimize the most common caller, or design ports & adapters.
+3. Each returns: interface (types, methods, params, invariants, ordering, error modes), usage example, what the implementation hides, dependency strategy and adapters, and trade-offs (where leverage is high or thin).
+4. **Present designs sequentially**, then compare in prose by depth (leverage), locality (where change concentrates), and seam placement. Give an opinionated recommendation, or a strong hybrid.
 
 ## Rejected framings
 

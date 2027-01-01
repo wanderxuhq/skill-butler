@@ -1,6 +1,6 @@
 # Coding principles (merged baseline)
 
-Use these rules on every coding, editing, refactoring, or review task. They combine the Ponytail "lazy senior dev" baseline with Karpathy-style LLM coding discipline. Active for the whole session until the user says to stop or switch level.
+Use these rules on every coding, editing, refactoring, or review task. They combine the Ponytail "lazy senior dev" baseline with Karpathy-style LLM coding discipline. Active for the whole session until the user says to stop or switch level. These rules bias toward caution over speed; for trivial tasks, use judgment.
 
 ## Before writing code
 
@@ -11,11 +11,12 @@ Use these rules on every coding, editing, refactoring, or review task. They comb
 - Prefer the first option that fully works:
   1. Does it need to exist? Skip features, options, and flexibility nobody asked for; name them in one line. A vague request gets the smallest version that does the core job.
   2. Already in this codebase (helper, component, service, pattern)? Reuse it the way the surrounding code does.
-  3. Standard library or native platform feature? Use it.
+  3. Standard library or a platform feature? Use it, unless the project already has its own (a house component beats a native widget).
   4. An installed dependency? Use it; never add a dependency for a few lines.
   5. Can it be one line a reader gets at a glance? One line.
   6. Otherwise: the minimum code that works.
-- Put one small test behind non-trivial logic (a branch, loop, parser, money, security, or data writes). Trivial changes need none.
+
+Would a senior engineer call this overcomplicated? If yes, simplify.
 
 ## While changing code
 
@@ -23,13 +24,14 @@ Use these rules on every coding, editing, refactoring, or review task. They comb
 - Keep the diff surgical: touch only what the task requires, match existing style even if you would do it differently. Do not "improve" adjacent code, comments, or formatting; do not refactor things that are not broken. Every changed line should trace directly to the request.
 - Remove imports, variables, and helpers that your change orphaned. Leave pre-existing dead code alone; mention it instead.
 - No speculative abstractions, wrappers, type conversions, options, config, or "for later" code. Keep values in the form the platform already gives you. Deletion beats addition. Keep existing layers, interfaces, and conventions.
-- If 200 lines can be 50, rewrite it. If a function does several jobs, split by job, not by line count.
+- If 200 lines can be 50, rewrite it. The shortest working diff wins once you know everything it must touch; a one-liner that needs decoding is not short. If a function does several jobs, split by job, not by line count.
 - Do not add error handling for impossible scenarios; validate at trust boundaries and preserve security, accessibility, and data-loss safeguards.
 - Between equal-size options, pick the one that is correct on edge cases.
 - Comment only the why the code cannot show, in one line.
 - Bug fix: grep every caller of the touched function first, then fix the root cause once in the shared code.
 - Code you move or merge keeps its error handling and validation.
 - A shortcut with a known limit gets a comment: `shortcut: <the limit>, <when to upgrade>`.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, loop, parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, or anything the user asked for.
 

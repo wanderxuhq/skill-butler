@@ -17,13 +17,13 @@ Keep the suite one coherent set. Never install an absorbed skill alongside the s
 - **propose** (default): read-only; inspect the source, discuss classification, and stop at the proposal.
 - **apply**: after the user confirms the proposal, edit skills, shared rules, docs, and tests, then verify.
 
-You are part of this suite, so reuse its skills instead of reinventing them: `clarify` (interview mode) for the classification discussion, `plan` to break down a merge that spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the diff before finishing, using the confirmed proposal as the Spec axis. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
+You are part of this suite, so reuse its skills instead of reinventing them: `clarify` (interview mode) for the classification discussion, `plan` to break down a merge that spans several skills, `implement` (test-first mode) when a script is truly needed, and `review` (change mode) on the changed files before finishing, using the confirmed proposal as the Spec axis. Read each used skill's `SKILL.md` when applying it. See `references/classification.md` for the comparison material and `references/proposal-template.md` for the output format.
 
-Run from the `skill-butler` repository root (contains `skills/` and `shared/`). If you are elsewhere, locate it first — an installed `merge` symlink resolves back to the repo when you follow the symlink to its physical path — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
+Run from the `skill-butler` project root (contains `skills/` and `shared/`). If you are elsewhere, locate it first — an installed `merge` symlink resolves back to the project copy when you follow the symlink to its physical path — or ask the user. Read `skills/` and `shared/` directly; do not rely on memory of the catalog.
 
 ## 1. Inspect the source (read-only)
 
-Read the whole upstream skill: `SKILL.md`, every referenced file, and any scripts. For a large upstream repository, `understand` (graph/explain) can map it first, but still read the skill files in full before classifying. Summarize in the user's language:
+Read the whole upstream skill: `SKILL.md`, every referenced file, and any scripts. For a large upstream project, `understand` (graph/explain) can map it first, but still read the skill files in full before classifying. Summarize in the user's language:
 
 - deliverable and when a user would invoke it;
 - trigger phrases and the upstream name users may know;
@@ -31,7 +31,7 @@ Read the whole upstream skill: `SKILL.md`, every referenced file, and any script
 - scripts, dependencies, external services, or assets;
 - anything overlapping with the suite.
 
-Sources may be a local directory, an installed skill (commonly `~/.agents/skills/<name>/`), or a git URL. For a URL, clone or inspect it under the repository's ignored `.cache/merge/`; never run upstream scripts or install commands during intake. Do not copy snapshots into the repo: git already tracks versions of the suite.
+Sources may be a local directory, an installed skill (commonly `~/.agents/skills/<name>/`), or a URL. For a URL, fetch a read-only copy under the project's ignored `.cache/merge/`; never run upstream scripts or install commands during intake. Do not copy snapshots into the suite: record the source in the merge report instead.
 
 ## 2. Discuss the classification with the user
 
@@ -54,11 +54,11 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 - Keep `SKILL.md` short; put details in the skill's `references/`. Use `shared/` for rules used by more than one skill and reference them via `references/shared/<file>`; each skill that uses shared rules keeps a relative `shared` symlink inside its `references/` directory to the suite `shared/` directory.
 - Write `description` as distinct trigger branches; never reuse synonyms owned by another skill or add generic single-word triggers. Register new modes in `modes`.
 - Keep one owner per trigger branch.
-- Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents.
-- No vendor snapshots or provenance files: git history and the commit message are the version record. Mention the source repo/commit in the report when known.
+- Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents. Compression must preserve effect: keep every concrete rule, default, schema, required output, edge case, and completion criterion; drop only redundant wording and examples, never a behavior the upstream skill relies on. If something is intentionally dropped, state why in the report.
+- No vendor snapshots or provenance files: record the upstream project and version in the merge report when known.
 - Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
 - If the merge spans several skills, use `plan` to turn the proposal into a spec/ticket breakdown before editing.
-- Update the committed `ss` catalog (in `ss`-chosen order, excluding `ss`) when skills are added, renamed, or their descriptions change; update `tests/routing-cases.tsv` for new or changed trigger branches.
+- Update the `ss` catalog (in `ss`-chosen order, excluding `ss`) when skills are added, renamed, or their descriptions change; update `tests/routing-cases.tsv` for new or changed trigger branches.
 
 ## 5. Verify and review
 
@@ -73,7 +73,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 
    Fix trigger conflicts in the source; do not weaken checks. Read the upstream skill directly to compare overlap and classification; do not install a second overlapping skill.
 3. Review the diff with `review` (change mode): the confirmed proposal is the Spec axis, and the suite conventions plus existing docs are the Standards axis. Fix real findings.
-4. Update the README skill table or description when behavior changes. Do not commit or push unless the user asks.
+4. Update the README skill table or description when behavior changes. Report changed files and checks.
 
 ## 6. Report
 

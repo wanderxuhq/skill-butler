@@ -9,7 +9,7 @@ triggers: [diagnose, debug, debugging, bug, crash, failing, error, troubleshoot,
 
 # diagnose
 
-Find the root cause before changing code. Do not guess-fix. When exploring, read the project's `GLOSSARY.md` and relevant ADRs if they exist.
+Find the root cause before changing code. Do not guess-fix. Skip phases only when explicitly justified. When exploring, read the project's `GLOSSARY.md` and relevant ADRs if they exist.
 
 ## Redact first
 
@@ -17,7 +17,7 @@ You will show commands, output, and captured artifacts. Replace every secret wit
 
 ## Phase 1: Build a tight feedback loop
 
-This is the skill; everything else is mechanical. A tight pass/fail signal that goes red on this bug will lead you to the cause. Ways to build one (failing test at a seam, HTTP script, CLI fixture diff, headless browser, replay trace, throwaway harness, property/fuzz loop, bisect harness, differential loop, HITL sequence) and how to tighten it are in `references/feedback-loop.md`.
+This is the skill; everything else is mechanical. A tight pass/fail signal that goes red on this bug will lead you to the cause. Spend disproportionate effort here; be aggressive and creative, and refuse to give up. Ways to build one (failing test at a seam, HTTP script, CLI fixture diff, headless browser, replay trace, throwaway harness, property/fuzz loop, bisect harness, differential loop, HITL sequence) and how to tighten it are in `references/feedback-loop.md`.
 
 Phase 1 is done only when you can name **one command** you have already run once (show invocation and redacted output) that is:
 
@@ -42,7 +42,7 @@ Each probe maps to a specific prediction. Change one variable at a time. Prefer 
 
 ## Phase 5: Fix with a regression test
 
-Write the regression test **before** the fix, but only at a **correct seam** — one that exercises the real bug pattern as it occurs at the call site. A shallow seam gives false confidence. If no correct seam exists, say so: that is itself an architecture finding. Use `implement` (test-first mode) and the seams in `references/shared/testing.md`. Turn the minimized repro into a failing test, watch it fail for the right reason, apply the smallest fix, watch it pass, then rerun the original Phase 1 loop.
+Write the regression test **before** the fix, but only at a **correct seam** — one that exercises the real bug pattern as it occurs at the call site. A shallow seam gives false confidence. If no correct seam exists, say so: that is itself an architecture finding. Use `implement` (test-first mode) and the seams in `references/shared/testing.md`. Turn the minimized repro into a failing test, watch it fail for the right reason — if you forced the red by mutating code or a fixture, diff against a pristine copy to prove the mutation landed before trusting it — apply the smallest fix, watch it pass, then rerun the original Phase 1 loop.
 
 ## Phase 6: Cleanup
 
@@ -52,7 +52,7 @@ Before declaring done:
 - [ ] Regression test passes, or the absent seam is documented
 - [ ] All `[DEBUG-...]` instrumentation removed (grep the prefix)
 - [ ] Throwaway prototypes deleted or moved to a clearly marked debug location
-- [ ] The root cause is stated in the report (and commit/PR message if committing)
+- [ ] The root cause is stated in the report (and in the change summary if one is written)
 
 ## Completion
 

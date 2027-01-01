@@ -2,15 +2,15 @@
 
 ## change
 
-Two-axis review of the changes since a fixed point.
+Two-axis review of a named change set.
 
-### 1. Pin the fixed point
+### 1. Pin the change scope
 
-Use whatever the user names (commit SHA, branch, tag, `main`, `HEAD~5`, ...). If none is named, ask. The diff is `git diff --merge-base <fixed-point>` plus untracked files (`git ls-files --others --exclude-standard`); list commits with `git log <fixed-point>..HEAD --oneline`. Verify the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty — fail here, not inside the axes.
+Use the scope the user supplies: a list of changed files/paths, a patch or unified diff, a before/after directory or snapshots, or a described change. If none is named, ask or use the files changed in the current session when known. Verify the scope exists and is non-empty — fail here, not inside the axes. List the files and changed regions; for a patch include old and new paths for renames. Do not assume version control is available.
 
 ### 2. Find the spec source
 
-In order: issue references in commit messages (`#123`, `Closes #45`, `!67`), a path the user passed, a spec under `docs/`, `docs/specs/`, `specs/`, or `.scratch/` matching the branch/feature. If none is found, ask; if the user says there is none, skip the Spec axis and report "no spec available".
+In order: issue/spec references in the user's request or change notes, a path the user passed, a spec under `docs/`, `docs/specs/`, `specs/`, or `.scratch/` matching the feature. If none is found, ask; if the user says there is none, skip the Spec axis and report "no spec available".
 
 ### 3. Find the standards sources
 
@@ -33,8 +33,8 @@ Search the repo for every file documenting how code should be written; include `
 
 When subagents are available, start both with fresh contexts in parallel; otherwise run two separate passes and keep the notes apart.
 
-- **Standards prompt**: diff commands + commit list + standards source list + the smell baseline pasted in full. Ask for per file/hunk: (a) documented-standard violations citing file + rule; (b) baseline smells named and quoted. Distinguish hard violations from judgement calls; repo standard overrides baseline; skip tooling-enforced.
-- **Spec prompt**: diff commands + commit list + spec path/contents. Ask for: (a) requirements missing or partial; (b) behavior not asked for (scope creep); (c) requirements that look implemented but wrong. Quote the spec line for each finding.
+- **Standards prompt**: change scope (file list and/or patch path) + standards source list + the smell baseline pasted in full. Ask for per file/hunk: (a) documented-standard violations citing file + rule; (b) baseline smells named and quoted. Distinguish hard violations from judgement calls; repo standard overrides baseline; skip tooling-enforced.
+- **Spec prompt**: change scope (file list and/or patch path) + spec path/contents. Ask for: (a) requirements missing or partial; (b) behavior not asked for (scope creep); (c) requirements that look implemented but wrong. Quote the spec line for each finding.
 
 ### 5. Aggregate
 
@@ -42,10 +42,10 @@ Report under `## Standards` and `## Spec`, verbatim or lightly cleaned. Do not m
 
 ## senior
 
-Review a named change (uncommitted/staged, branch, PR, or files; if nothing named, uncommitted changes or the last commit) like the senior developer who will be paged when it breaks.
+Review a named change set (changed files, patch/diff, before/after copy, or described change; if nothing named, review changes made in the current session or ask for scope) like the senior developer who will be paged when it breaks.
 
-1. **Understand first**: read the diff, then the code it touches — callers of changed functions, functions it calls, tests, README. Trace the real flow. When a signature or return value changes, grep every caller. Find expected load (README, deploy config) and say which load you assumed.
-2. **Look for**: bugs (wrong result, crash, missed edges, caller broken by the change, fix applied in one caller while the shared function stays broken); risk (security, data loss); scale (races, per-process state, unbounded growth, N+1, O(n²)); missing tests on risky logic; real slowdowns; lean findings (delete, reuse, stdlib, yagni, merge, split by job).
+1. **Understand first**: read the changed files and the patch/diff if supplied, then the code they touch — callers of changed functions, functions it calls, tests, README. Trace the real flow. When a signature or return value changes, grep every caller. Find expected load (README, deploy config) and say which load you assumed.
+2. **Look for**: bugs (wrong result, crash, missed edges, caller broken by the change, fix applied in one caller while the shared function stays broken); at every limit, try values just below and just above it and check results against the rule the code follows, not only the ticket's examples; risk (security, data loss); scale (races, per-process state, unbounded growth, N+1, O(n²)); missing tests on risky logic; real slowdowns; lean findings (delete, reuse, stdlib, yagni, merge, split by job, never by line count).
 3. **Check before reporting**: every finding needs a concrete case ("this input leads to this wrong result"); re-read the code to confirm; `shortcut:` comments naming a limit are decisions unless load crosses them; propose the smallest fix, preferring deletion; no style taste.
 4. **Output**: plain language, short sentences, explain technical terms the first time. Start with `What this change does:` in 2–3 sentences. Then findings in **Must fix / Should fix / Nice to have** (skip empty groups), numbered across groups; each has **What this is**, **Problem**, **Fix**, **If we skip it**. End with `Verdict: ...`, `Lean: -<N> lines possible.` when lean findings exist, and `Not checked: ...` if something mattered. Nothing found: brief summary + `Looks good. Ship.`
 
@@ -61,7 +61,7 @@ Whole-repo audit, one-shot report, no edits.
 
 Scan the codebase for **deepening opportunities** — refactors that turn shallow modules into deep ones, improving testability and navigability. Use the vocabulary in `references/shared/deep-module-vocab.md` (module, interface, depth, seam, adapter, leverage, locality) and the domain language in `GLOSSARY.md`; respect ADRs.
 
-1. **Scope before scan (YAGNI)**: if the user named a direction, take it; otherwise use `git log --oneline` to find hot spots (files/areas that keep coming up) and weight those. Read `GLOSSARY.md` and relevant ADRs first.
+1. **Scope before scan (YAGNI)**: if the user named a direction, take it; otherwise find hot spots from recently modified files, changelog/issues/notes, or areas that keep coming up, state how you picked them, and weight those. Read `GLOSSARY.md` and relevant ADRs first.
 2. **Explore**: walk the codebase (subagent with fresh context when available) and note friction: understanding one concept requires bouncing between small modules; shallow modules whose interface is nearly as complex as the implementation; pure functions extracted for testability while bugs hide in how they're called (no locality); tightly coupled modules leaking across seams; untested or hard-to-test areas. Apply the **deletion test**: would deleting it concentrate complexity or just move it? Concentrating means it earns its keep; vanishing means pass-through.
-3. **Report (Markdown, no HTML files)**: for each candidate — **Files**, **Problem**, **Solution**, **Benefits** (locality, leverage, testability), **Recommendation strength** (`Strong` / `Worth exploring` / `Speculative`). End with a **Top recommendation**. If a candidate contradicts an ADR, mark it clearly and only include it when the friction is real enough to revisit the ADR. Do not propose interfaces yet. Ask: "Which would you like to explore?"
+3. **Report (Markdown, no HTML files)**: for each candidate — **Files**, **Problem**, **Solution**, **Before/After** (a short text diagram or description showing the shallow shape and the deepened shape), **Benefits** (locality, leverage, testability), **Recommendation strength** (`Strong` / `Worth exploring` / `Speculative`). End with a **Top recommendation**. If a candidate contradicts an ADR, mark it clearly and only include it when the friction is real enough to revisit the ADR. Do not propose interfaces yet. Ask: "Which would you like to explore?"
 4. **Follow-through**: when the user picks one, use `clarify` with domain modeling (design tree, frontier rounds) to sharpen constraints, dependencies, the module shape, what sits behind the seam, and surviving tests. As decisions settle: update `GLOSSARY.md` inline for new/sharper terms; offer an ADR only when the bar in domain-modeling is met; if alternative interfaces are wanted, run the "design it twice" pattern from deep-module-vocab (3+ parallel designers with different constraints, compare on depth, locality, seam placement, recommend). Do not implement code in this mode.

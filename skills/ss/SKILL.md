@@ -13,7 +13,7 @@ You are the router for this bundled skill suite. Reply in the user's language. K
 
 ## Step 1: Read the current catalog
 
-Read `references/catalog.md` (the committed suite catalog; do not rely on a copy cached in context earlier). If it is missing or empty, say so and continue as normal conversation.
+Read `references/catalog.md` (the suite catalog; do not rely on a copy cached in context earlier). If it is missing or empty, say so and continue as normal conversation.
 
 ## Step 2: Choose
 
@@ -33,4 +33,4 @@ Priority, highest first:
 
 ## Step 3: Execute
 
-Read each selected skill's own `SKILL.md` before acting. Use only the selected skills; when several run in parallel, give each its own deliverable and keep their outputs distinct. Do not invoke unselected candidates. Pass a mode only when the user's request clearly names it (for example "review this PR" → `review` change mode; "write a spec" → `plan` spec mode). Reply to the user in their language from start to finish.
+Read each selected skill's own `SKILL.md` before acting. Use only the selected skills; when several run in parallel, give each its own deliverable and keep their outputs distinct. Do not invoke unselected candidates. Pass a mode only when the user's request clearly names it (for example "review this change" → `review` change mode; "write a spec" → `plan` spec mode). Reply to the user in their language from start to finish.

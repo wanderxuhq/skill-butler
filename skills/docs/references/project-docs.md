@@ -33,7 +33,7 @@ Every **mode** has a **quick start**, first in navigation, before Learn. A quick
 
 ## Learn
 
-1. Map the **learning graph** in working notes (never committed): every concept and which concepts it needs first. It has no cycles; forward mentions are costs to remove.
+1. Map the **learning graph** in working notes (not part of the docs output): every concept and which concepts it needs first. It has no cycles; forward mentions are costs to remove.
 2. Order sections: group related concepts; go broad first for the shape of the whole; go deep later; go deep early on a concept that unlocks most of the rest. The first section names the problems the library solves and is the only place that sells.
 3. Every section runs the **problem-first arc** (an arc, not a fixed template): the problem the reader tries to solve (show code that hurts without the concept) → the concept by its glossary term (link prerequisites) → the concept working in a concise example → what it unlocks.
 4. Put skippable depth and edge cases in an **aside** (collapsible, closed by default).
@@ -64,7 +64,7 @@ Every **mode** has a **quick start**, first in navigation, before Learn. A quick
 - Guides: every concept relied on links to its home in Learn.
 - Reference: every entry links to at least one Learn heading.
 - The link check: every internal link resolves to an existing page and every anchor to an existing heading.
-- Commit the list of published URLs (pages + anchors). A page that leaves the list needs a redirect; an anchor that leaves needs an alias on its new heading (fragments cannot be redirected). A deleted export redirects to its nearest parent page. Keep redirects and aliases for good.
+- Record the list of published URLs (pages + anchors). A page that leaves the list needs a redirect; an anchor that leaves needs an alias on its new heading (fragments cannot be redirected). A deleted export redirects to its nearest parent page. Keep redirects and aliases for good.
 
 ## Style
 

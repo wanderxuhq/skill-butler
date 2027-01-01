@@ -13,7 +13,17 @@ Most repos have one bounded context:
 └── src/
 ```
 
-If `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts; it points to each context's `GLOSSARY.md` and `docs/adr/`. Create files lazily: only when the first term or ADR exists.
+If `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts; it points to each context's `GLOSSARY.md` and `docs/adr/`, lists context descriptions, and records relationships between contexts:
+
+```md
+# Glossary Map
+## Contexts
+- [Ordering](./src/ordering/GLOSSARY.md): receives and tracks customer orders
+## Relationships
+- **Ordering -> Fulfillment**: Ordering emits `OrderPlaced`; Fulfillment consumes it
+```
+
+Create files lazily: only when the first term or ADR exists.
 
 `GLOSSARY.md` contains only the glossary, no implementation details or specs:
 
@@ -65,4 +75,4 @@ Format — `docs/adr/0001-slug.md`, numbered sequentially from the highest exist
 
 Optional sections only when they add real value: **Considered Options** (rejected alternatives worth remembering), **Consequences** (non-obvious downstream effects). Most ADRs are one paragraph.
 
-When code moves on from an ADR, write a new ADR, list the old approach under Considered Options ("we did this and dropped it because..."), and delete the old ADR — git keeps it. Delete any ADR that no longer meets the bar.
+When code moves on from an ADR, write a new ADR, list the old approach under Considered Options ("we did this and dropped it because..."), and delete the old ADR (archive it separately only if the project keeps historical records). Delete any ADR that no longer meets the bar.
