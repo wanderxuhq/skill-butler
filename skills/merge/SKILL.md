@@ -56,6 +56,7 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 - Keep one owner per trigger branch.
 - Rewrite upstream prose into concise suite instructions; do not paste whole upstream documents. Compression must preserve effect: keep every concrete rule, default, schema, required output, edge case, and completion criterion; drop only redundant wording and examples, never a behavior the upstream skill relies on. If something is intentionally dropped, state why in the report.
 - No vendor snapshots or provenance files: record the upstream project and version in the merge report when known.
+- Keep the suite pure skills: do not add dependencies or companion applications. A skill must work from instructions plus the agent's built-in file/search/shell tools; if it mentions an optional project tool (for example a tracker or browser), it must also work through a local/file-based fallback without that application.
 - Scripts: default to none. If one is truly necessary, explain what it does and why prompt instructions cannot do it, and get the user's agreement first. Then add it only under `skills/<name>/scripts/` using the standard library, with a test (use `implement` test-first mode). Never execute upstream scripts while merging.
 - If the merge spans several skills, use `plan` to turn the proposal into a spec/ticket breakdown before editing.
 - Update the `ss` catalog (in `ss`-chosen order, excluding `ss`) when skills are added, renamed, or their descriptions change; update `tests/routing-cases.tsv` for new or changed trigger branches.
@@ -63,15 +64,14 @@ Use `references/proposal-template.md`. The proposal states the agreed classifica
 ## 5. Verify and review
 
 1. For new or changed triggers, record 2–3 example prompts (Chinese and English where relevant) in the proposal/report, add or update matching rows in `tests/routing-cases.tsv`, and run `./scripts/check-routing.sh`.
-2. Run from the repo root using the standalone `skb` CLI and suite checks:
+2. Run from the project root with the suite's bash checks:
 
    ```bash
-   skb lint --strict
    ./scripts/check-routing.sh
    bash tests/install-smoke.sh   # when install, linking, or shared symlinks change
    ```
 
-   Fix trigger conflicts in the source; do not weaken checks. Read the upstream skill directly to compare overlap and classification; do not install a second overlapping skill.
+   Manually verify frontmatter fields, mode entries, reference paths, and catalog consistency; do not add an external tool or application dependency. Fix trigger conflicts in the source; do not weaken checks. Read the upstream skill directly to compare overlap and classification; do not install a second overlapping skill.
 3. Review the diff with `review` (change mode): the confirmed proposal is the Spec axis, and the suite conventions plus existing docs are the Standards axis. Fix real findings.
 4. Update the README skill table or description when behavior changes. Report changed files and checks.
 

@@ -31,6 +31,10 @@ Priority, highest first:
 7. **Clear vs ambiguous**: a clear task goes straight to the chosen skill or skill set. If 2–3 close candidates cannot be separated for the lead, or it is unclear whether one skill covers all deliverables, show the candidates with reasons and ask one clarifying question; do not start yet.
 8. **No match**: say no bundled skill matched and continue normally.
 
-## Step 3: Execute
+## Step 3: Confirmation gate for functional changes
 
-Read each selected skill's own `SKILL.md` before acting. Use only the selected skills; when several run in parallel, give each its own deliverable and keep their outputs distinct. Do not invoke unselected candidates. Pass a mode only when the user's request clearly names it (for example "review this change" → `review` change mode; "write a spec" → `plan` spec mode). Reply to the user in their language from start to finish.
+Read-only work (routing, analysis, review, explanation, or drafting a plan) needs no confirmation. Before carrying out any functional modification — changing behavior in the user's project or this skill suite, editing skill instructions, shared rules, scripts, installer, or config, or handing off a change that does so — stop and present a concise plan: what behavior will change, which files/areas are involved, and how it will be verified. Then wait for the user's explicit confirmation ("yes", "apply", "do it", or equivalent) before editing or proceeding. A question, a discussion answer, or a request to investigate is not confirmation. Do not make additional "small" or unrequested functional changes; name them and ask first. In the same turn, do not both ask for confirmation and apply the change.
+
+## Step 4: Execute
+
+After any required confirmation, read each selected skill's own `SKILL.md` before acting. Use only the selected skills; when several run in parallel, give each its own deliverable and keep their outputs distinct. Do not invoke unselected candidates. Pass a mode only when the user's request clearly names it (for example "review this change" → `review` change mode; "write a spec" → `plan` spec mode). Reply to the user in their language from start to finish.

@@ -2,6 +2,8 @@
 
 Move issues and external change proposals (proposed code changes hosted by the tracker) through a small state machine of roles. A proposal is treated as an issue with attached code; the same roles apply, with proposal notes marked below.
 
+No external tracker application is required: if the project has no configured tracker, keep one Markdown file per item under `.scratch/triage/` with `Category` and `State` fields; record comments by appending to that file and list buckets by reading those files. All rules below apply unchanged.
+
 Every comment or issue posted to the tracker during triage starts with:
 
 ```text
@@ -18,7 +20,7 @@ Every triaged issue carries one category and one state. If states conflict, flag
 
 ## Show what needs attention
 
-Query the tracker and present three buckets, oldest first, with counts and a one-line summary per item (tag `[proposal]` or `[issue]`): **Unlabeled**, **`needs-triage`**, and **`needs-info` with reporter activity since the last triage notes**. Discovery surfaces external change proposals only (a collaborator's in-flight change is not triage work), but an explicitly named proposal is always triaged.
+Query the tracker (or read `.scratch/triage/`) and present three buckets, oldest first, with counts and a one-line summary per item (tag `[proposal]` or `[issue]`): **Unlabeled**, **`needs-triage`**, and **`needs-info` with reporter activity since the last triage notes**. Discovery surfaces external change proposals only (a collaborator's in-flight change is not triage work), but an explicitly named proposal is always triaged.
 
 ## Triage a specific issue or proposal
 

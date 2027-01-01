@@ -38,7 +38,7 @@ Generate **3–5 ranked, falsifiable hypotheses** before testing any. State each
 
 ## Phase 4: Instrument
 
-Each probe maps to a specific prediction. Change one variable at a time. Prefer a debugger/REPL over logs, and targeted logs at distinguishing boundaries over "log everything". Tag debug logs with a unique prefix such as `[DEBUG-a4f2]` so cleanup is one grep. For performance regressions, logs are usually wrong: establish a baseline (timing harness, profiler, query plan), then bisect.
+Each probe maps to a specific prediction. Change one variable at a time. Prefer a debugger/REPL when the environment provides one; otherwise use targeted logs at distinguishing boundaries rather than "log everything". Tag debug logs with a unique prefix such as `[DEBUG-a4f2]` so cleanup is one grep. For performance regressions, logs are usually wrong: establish a baseline (timing harness, profiler, query plan), then bisect.
 
 ## Phase 5: Fix with a regression test
 

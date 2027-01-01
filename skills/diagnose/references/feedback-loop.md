@@ -3,9 +3,9 @@
 ## Ways to construct one, roughly in order
 
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e.
-2. **Curl / HTTP script** against a running dev server.
+2. **HTTP request script** against a running dev server.
 3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
-4. **Headless browser script** (Playwright/Puppeteer) driving the UI and asserting on DOM, console, or network.
+4. **Headless browser script** using browser automation already available in the project or environment, asserting on DOM, console, or network.
 5. **Replay a captured trace**: save a real request, payload, or event log to disk and replay it through the code path in isolation.
 6. **Throwaway harness**: spin up a minimal subset of the system (one service, mocked dependencies) that exercises the bug path in a single call.
 7. **Property / fuzz loop**: if the bug is "sometimes wrong output", run many random inputs and look for the failure mode.

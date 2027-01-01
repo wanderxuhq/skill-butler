@@ -14,7 +14,7 @@ Turn fuzzy work into an actionable planning artifact. Do not implement code. Out
 
 Read `references/templates.md` for spec and ticket templates, `references/wayfinder.md` for wayfinder, and `references/triage.md` for triage.
 
-Trackers: if the project configures an issue tracker (or its docs name one), use it. Otherwise use local markdown: specs at `docs/specs/<slug>.md`, tickets at `.scratch/<feature-slug>/issues/<NN>-<slug>.md` (one file per ticket), wayfinder maps at `docs/wayfinder/<slug>.md`.
+Trackers: if the project configures an issue tracker (or its docs name one), use it. Otherwise use local markdown: specs at `docs/specs/<slug>.md`, tickets at `.scratch/<feature-slug>/issues/<NN>-<slug>.md` (one file per ticket), triage items at `.scratch/triage/<slug>.md`, wayfinder maps at `docs/wayfinder/<slug>.md`. Never require a tracker application.
 
 ## Modes
 
