@@ -56,4 +56,26 @@ bash "$ROOT/install.sh" --home "$INSTALL" --target "$TARGET" --force >/dev/null
 [ -L "$TARGET/clarify" ] || fail "--force did not replace the conflicting directory"
 find "$TARGET/.skill-butler-dev-backup" -name clarify -type d | grep -q . || fail "--force did not back up the conflict"
 
+# Uninstall removes the install dir and suite-owned links, leaving other links and backups intact.
+ln -s "$TMP/keep-me" "$TARGET/unrelated-skill"
+bash "$ROOT/install.sh" --uninstall --home "$INSTALL" --target "$TARGET" >/dev/null
+[ ! -e "$INSTALL" ] || fail "uninstall left the install directory"
+[ ! -L "$TARGET/ss" ] || fail "uninstall left a suite symlink in the target"
+[ -L "$TARGET/unrelated-skill" ] || fail "uninstall removed an unrelated symlink"
+[ -d "$TARGET/.skill-butler-dev-backup" ] || fail "uninstall removed backups"
+
+# Default targets are cleaned too, and uninstalling again is harmless.
+bash "$ROOT/install.sh" --uninstall --home "$INSTALL" >/dev/null
+[ ! -L "$HOME/.agents/skills/ss" ] || fail "uninstall left the default ~/.agents/skills link"
+[ ! -L "$HOME/.claude/skills/ss" ] || fail "uninstall left the default ~/.claude/skills link"
+bash "$ROOT/install.sh" --uninstall --home "$INSTALL" >/dev/null
+
+# Uninstall refuses to delete a directory that is not a suite install.
+mkdir -p "$TMP/not-a-suite"
+echo keep > "$TMP/not-a-suite/keep.txt"
+if bash "$ROOT/install.sh" --uninstall --home "$TMP/not-a-suite" >/dev/null 2>&1; then
+  fail "uninstall should refuse a directory without skills/"
+fi
+[ -f "$TMP/not-a-suite/keep.txt" ] || fail "uninstall deleted a non-suite directory"
+
 printf 'install-smoke: ok\n'

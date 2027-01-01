@@ -8,6 +8,7 @@ REPO="wanderxuhq/skill-butler"
 REF="${SKILL_BUTLER_REF:-main}"
 HOME_DIR="${SKILL_BUTLER_HOME:-$HOME/.local/share/skill-butler}"
 FORCE=0
+UNINSTALL=0
 TARGETS=()
 
 usage() {
@@ -17,17 +18,21 @@ skill-butler one-command installer
 Usage:
   curl -fsSL https://raw.githubusercontent.com/wanderxuhq/skill-butler/main/install.sh | bash
   bash install.sh [options]
+  bash install.sh --uninstall [--home <dir>] [--target <dir>]...
 
 Options:
   --home <dir>     Install directory (default: ~/.local/share/skill-butler; or SKILL_BUTLER_HOME)
   --ref <ref>      Branch/tag to download (default: main; or SKILL_BUTLER_REF)
   --target <dir>   Agent skill directory to link into, repeatable; default: ~/.agents/skills and existing ~/.claude/skills, ~/.cursor/skills
   --force          Back up and replace existing real directories/external symlinks at the target
+  --uninstall      Remove suite-owned links from the targets and delete the install directory
   -h, --help       Show this help
 
 The script downloads the repository archive into a temp directory, copies the suite
 to the install directory, and links source skill directories into Agent directories.
 When run from a local checkout, the script uses the local sources instead of downloading.
+--uninstall only removes symlinks pointing into the install directory and leaves
+unrelated files, real directories, and .skill-butler-dev-backup backups untouched.
 EOF
 }
 
@@ -62,6 +67,10 @@ while [ $# -gt 0 ]; do
       ;;
     --force)
       FORCE=1
+      shift
+      ;;
+    --uninstall)
+      UNINSTALL=1
       shift
       ;;
     -h|--help)
@@ -100,6 +109,52 @@ case "$HOME_DIR" in
   /*) ;;
   *) HOME_DIR="$(pwd -P)/$HOME_DIR" ;;
 esac
+
+EFFECTIVE_TARGETS=(${TARGETS[@]+"${TARGETS[@]}"})
+if [ "${#EFFECTIVE_TARGETS[@]}" -eq 0 ]; then
+  EFFECTIVE_TARGETS=("$HOME/.agents/skills")
+  [ -d "$HOME/.claude" ] && EFFECTIVE_TARGETS+=("$HOME/.claude/skills")
+  [ -d "$HOME/.cursor" ] && EFFECTIVE_TARGETS+=("$HOME/.cursor/skills")
+fi
+
+if [ "$UNINSTALL" = "1" ]; then
+  [ "$HOME_DIR" != "/" ] || fail "refusing to uninstall /"
+  if [ -e "$HOME_DIR" ] && [ ! -d "$HOME_DIR/skills" ]; then
+    fail "not a skill-butler install directory (missing skills/): $HOME_DIR"
+  fi
+  HOME_PHYS="$(resolve_path "$HOME_DIR" 2>/dev/null || printf '%s' "$HOME_DIR")"
+
+  is_suite_link() {
+    case "$1" in
+      "$HOME_DIR"/skills/*|"$HOME_DIR"/dist/skills/*|"$HOME_PHYS"/skills/*|"$HOME_PHYS"/dist/skills/*) return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+
+  removed=0
+  for target in "${EFFECTIVE_TARGETS[@]}"; do
+    [ -d "$target" ] || continue
+    target_removed=0
+    for link in "$target"/*; do
+      [ -L "$link" ] || continue
+      raw="$(readlink "$link" 2>/dev/null || true)"
+      if is_suite_link "$raw"; then
+        rm -f -- "$link"
+        target_removed=$((target_removed + 1))
+      fi
+    done
+    if [ "$target_removed" -gt 0 ]; then
+      printf 'Removed %s link(s) from %s\n' "$target_removed" "$target"
+      removed=$((removed + target_removed))
+    fi
+  done
+  if [ -e "$HOME_DIR" ] || [ -L "$HOME_DIR" ]; then
+    rm -rf -- "$HOME_DIR" || fail "cannot remove install directory: $HOME_DIR"
+    printf 'Removed install directory: %s\n' "$HOME_DIR"
+  fi
+  printf 'Uninstall complete (%s link(s) removed).\n' "$removed"
+  exit 0
+fi
 
 # 1. Find the source: local checkout uses its own sources; piped/standalone script downloads the archive
 SCRIPT_PATH="${BASH_SOURCE[0]:-}"
@@ -169,14 +224,6 @@ cp -R "$SRC/shared" "$STAGE/shared"
 cp "$SRC/scripts/dev-link.sh" "$STAGE/scripts/dev-link.sh"
 chmod 755 "$STAGE/scripts/dev-link.sh"
 [ -f "$SRC/README.md" ] && cp "$SRC/README.md" "$STAGE/README.md"
-
-# Determine effective targets for the conflict preflight.
-EFFECTIVE_TARGETS=(${TARGETS[@]+"${TARGETS[@]}"})
-if [ "${#EFFECTIVE_TARGETS[@]}" -eq 0 ]; then
-  EFFECTIVE_TARGETS=("$HOME/.agents/skills")
-  [ -d "$HOME/.claude" ] && EFFECTIVE_TARGETS+=("$HOME/.claude/skills")
-  [ -d "$HOME/.cursor" ] && EFFECTIVE_TARGETS+=("$HOME/.cursor/skills")
-fi
 
 owned_by_suite() {
   local raw="$1"
